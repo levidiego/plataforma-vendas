@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#4CAF50">
+    <title>Gerenciar Pedidos - Admin</title>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="stylesheet" href="/css/icons.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .pedido-card {
+            background: var(--bg-card, white);
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            transition: all 0.3s;
+        }
+
+        .pedido-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            transform: translateY(-2px);
+        }
+
+        .pedido-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .pedido-id {
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .status-badge {
+            padding: 0.4rem 1rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-pendente {
+            background: #FFF3CD;
+            color: #856404;
+        }
+
+        .status-confirmado {
+            background: #D1ECF1;
+            color: #0C5460;
+        }
+
+        .status-entregue {
+            background: #D4EDDA;
+            color: #155724;
+        }
+
+        .status-cancelado {
+            background: #F8D7DA;
+            color: #721C24;
+        }
+
+        .pedido-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .info-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .info-label {
+            font-size: 0.85rem;
+            color: #666;
+            margin-bottom: 0.25rem;
+        }
+
+        .info-value {
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        .pedido-items {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 6px;
+            margin-bottom: 1rem;
+        }
+
+        .item-produto {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .item-produto:last-child {
+            border-bottom: none;
+        }
+
+        .pedido-actions {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .btn-sm {
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem;
+        }
+
+        .filters {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .filter-item {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        @media (max-width: 768px) {
+            .pedido-info {
+                grid-template-columns: 1fr;
+            }
+
+            .pedido-actions {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="container header-content">
+            <a href="/admin/dashboard.html" class="logo">PlataVenda Admin</a>
+            <button onclick="logout()" class="btn btn-secondary" style="padding: 0.5rem 1rem;">Sair</button>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <div class="container">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h1>Gerenciar Pedidos</h1>
+                <button onclick="carregarPedidos()" class="btn btn-secondary">
+                    <i class="fa-solid fa-refresh"></i> Atualizar
+                </button>
+            </div>
+
+            <!-- Filtros -->
+            <div class="card filters">
+                <div class="filter-item">
+                    <label class="form-label">Status</label>
+                    <select id="filtroStatus" class="form-control" onchange="aplicarFiltros()">
+                        <option value="">Todos</option>
+                        <option value="pendente">Pendente</option>
+                        <option value="confirmado">Confirmado</option>
+                        <option value="entregue">Entregue</option>
+                        <option value="cancelado">Cancelado</option>
+                    </select>
+                </div>
+
+                <div class="filter-item">
+                    <label class="form-label">Buscar Cliente</label>
+                    <input type="text" id="filtroBusca" class="form-control" placeholder="Nome ou email do cliente" oninput="aplicarFiltros()">
+                </div>
+
+                <div class="filter-item">
+                    <label class="form-label">Período</label>
+                    <select id="filtroPeriodo" class="form-control" onchange="aplicarFiltros()">
+                        <option value="">Todos</option>
+                        <option value="hoje">Hoje</option>
+                        <option value="semana">Esta Semana</option>
+                        <option value="mes">Este Mês</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Estatísticas -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+                <div class="card" style="text-align: center;">
+                    <div class="info-label">Total de Pedidos</div>
+                    <div class="info-value" style="font-size: 1.5rem; color: var(--primary-color);" id="totalPedidos">0</div>
+                </div>
+                <div class="card" style="text-align: center;">
+                    <div class="info-label">Valor Total</div>
+                    <div class="info-value" style="font-size: 1.5rem; color: var(--success-color);" id="valorTotal">R$ 0,00</div>
+                </div>
+                <div class="card" style="text-align: center;">
+                    <div class="info-label">Pendentes</div>
+                    <div class="info-value" style="font-size: 1.5rem; color: var(--warning-color);" id="totalPendentes">0</div>
+                </div>
+            </div>
+
+            <!-- Loading -->
+            <div id="loading" class="loading hidden">
+                <div class="spinner"></div>
+                <p>Carregando pedidos...</p>
+            </div>
+
+            <!-- Lista de Pedidos -->
+            <div id="pedidosList"></div>
+
+            <!-- Mensagem de Vazio -->
+            <div id="emptyState" class="card text-center hidden" style="padding: 3rem;">
+                <i class="fa-solid fa-inbox" style="font-size: 4rem; color: #ccc; margin-bottom: 1rem;"></i>
+                <h3>Nenhum pedido encontrado</h3>
+                <p style="color: #666;">Os pedidos dos clientes aparecerão aqui.</p>
+            </div>
+        </div>
+    </main>
+
+    <script src="/js/app.js"></script>
+    <script src="/js/config.js"></script>
+    <script>
+        checkAuth();
+
+        const usuario = getUsuario();
+        if (!usuario || usuario.tipo !== 'admin') {
+            window.location.href = '/app/inicio.html';
+        }
+
+        let todosPedidos = [];
+
+        async function carregarPedidos() {
+            try {
+                document.getElementById('loading').classList.remove('hidden');
+                document.getElementById('pedidosList').innerHTML = '';
+                document.getElementById('emptyState').classList.add('hidden');
+
+                const response = await api.get('/pedidos/listar.php?admin=true');
+                todosPedidos = response.data.pedidos || [];
+
+                aplicarFiltros();
+                atualizarEstatisticas();
+
+                document.getElementById('loading').classList.add('hidden');
+            } catch (error) {
+                document.getElementById('loading').classList.add('hidden');
+                utils.showAlert('Erro ao carregar pedidos: ' + (error.message || 'Erro desconhecido'), 'error');
+            }
+        }
+
+        function aplicarFiltros() {
+            const status = document.getElementById('filtroStatus').value;
+            const busca = document.getElementById('filtroBusca').value.toLowerCase();
+            const periodo = document.getElementById('filtroPeriodo').value;
+
+            let pedidosFiltrados = todosPedidos.filter(pedido => {
+                // Filtro de status
+                if (status && pedido.status !== status) return false;
+
+                // Filtro de busca
+                if (busca) {
+                    const nomeCliente = (pedido.cliente_nome || '').toLowerCase();
+                    const emailCliente = (pedido.cliente_email || '').toLowerCase();
+                    if (!nomeCliente.includes(busca) && !emailCliente.includes(busca)) {
+                        return false;
+                    }
+                }
+
+                // Filtro de período
+                if (periodo) {
+                    const dataPedido = new Date(pedido.data_pedido);
+                    const hoje = new Date();
+                    hoje.setHours(0, 0, 0, 0);
+
+                    if (periodo === 'hoje') {
+                        const pedidoData = new Date(dataPedido);
+                        pedidoData.setHours(0, 0, 0, 0);
+                        if (pedidoData.getTime() !== hoje.getTime()) return false;
+                    } else if (periodo === 'semana') {
+                        const semanaAtras = new Date(hoje);
+                        semanaAtras.setDate(hoje.getDate() - 7);
+                        if (dataPedido < semanaAtras) return false;
+                    } else if (periodo === 'mes') {
+                        const mesAtras = new Date(hoje);
+                        mesAtras.setMonth(hoje.getMonth() - 1);
+                        if (dataPedido < mesAtras) return false;
+                    }
+                }
+
+                return true;
+            });
+
+            renderPedidos(pedidosFiltrados);
+        }
+
+        function renderPedidos(pedidos) {
+            const container = document.getElementById('pedidosList');
+
+            if (pedidos.length === 0) {
+                container.innerHTML = '';
+                document.getElementById('emptyState').classList.remove('hidden');
+                return;
+            }
+
+            document.getElementById('emptyState').classList.add('hidden');
+
+            container.innerHTML = pedidos.map(pedido => `
+                <div class="pedido-card">
+                    <div class="pedido-header">
+                        <div class="pedido-id">Pedido #${pedido.id}</div>
+                        <div class="status-badge status-${pedido.status}">
+                            ${getStatusLabel(pedido.status)}
+                        </div>
+                    </div>
+
+                    <div class="pedido-info">
+                        <div class="info-item">
+                            <div class="info-label">Cliente</div>
+                            <div class="info-value">${pedido.cliente_nome || 'N/A'}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Email</div>
+                            <div class="info-value">${pedido.cliente_email || 'N/A'}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Data do Pedido</div>
+                            <div class="info-value">${utils.formatDate(pedido.data_pedido)}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Valor Total</div>
+                            <div class="info-value" style="color: var(--success-color);">${utils.formatCurrency(pedido.valor_total)}</div>
+                        </div>
+                    </div>
+
+                    <div class="pedido-items">
+                        <strong>Itens do Pedido:</strong>
+                        ${renderItensPedido(pedido)}
+                    </div>
+
+                    <div class="info-item" style="margin-bottom: 1rem;">
+                        <div class="info-label">Método de Pagamento</div>
+                        <div class="info-value">${getMetodoPagamentoLabel(pedido.metodo_pagamento)}</div>
+                    </div>
+
+                    <div class="pedido-actions">
+                        ${pedido.status === 'pendente' ? `
+                            <button onclick="atualizarStatus(${pedido.id}, 'confirmado')" class="btn btn-primary btn-sm">
+                                <i class="fa-solid fa-check"></i> Confirmar
+                            </button>
+                            <button onclick="atualizarStatus(${pedido.id}, 'cancelado')" class="btn btn-secondary btn-sm">
+                                <i class="fa-solid fa-times"></i> Cancelar
+                            </button>
+                        ` : ''}
+                        ${pedido.status === 'confirmado' ? `
+                            <button onclick="atualizarStatus(${pedido.id}, 'entregue')" class="btn btn-primary btn-sm">
+                                <i class="fa-solid fa-truck"></i> Marcar como Entregue
+                            </button>
+                        ` : ''}
+                        <button onclick="verDetalhes(${pedido.id})" class="btn btn-secondary btn-sm">
+                            <i class="fa-solid fa-eye"></i> Ver Detalhes
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderItensPedido(pedido) {
+            if (!pedido.itens || pedido.itens.length === 0) {
+                return `
+                    <div class="item-produto">
+                        <span>${pedido.produto_nome || 'Produto'} (x${pedido.quantidade || 1})</span>
+                        <span style="font-weight: 600;">${utils.formatCurrency(pedido.valor_total)}</span>
+                    </div>
+                `;
+            }
+
+            return pedido.itens.map(item => `
+                <div class="item-produto">
+                    <span>${item.produto_nome} (x${item.quantidade})</span>
+                    <span style="font-weight: 600;">${utils.formatCurrency(item.subtotal)}</span>
+                </div>
+            `).join('');
+        }
+
+        function getStatusLabel(status) {
+            const labels = {
+                'pendente': 'Pendente',
+                'confirmado': 'Confirmado',
+                'entregue': 'Entregue',
+                'cancelado': 'Cancelado'
+            };
+            return labels[status] || status;
+        }
+
+        function getMetodoPagamentoLabel(metodo) {
+            const labels = {
+                'pix': 'PIX',
+                'credito': 'Cartão de Crédito',
+                'debito': 'Cartão de Débito',
+                'boleto': 'Boleto Bancário'
+            };
+            return labels[metodo] || metodo || 'N/A';
+        }
+
+        async function atualizarStatus(pedidoId, novoStatus) {
+            if (!confirm(`Deseja realmente alterar o status deste pedido para "${getStatusLabel(novoStatus)}"?`)) {
+                return;
+            }
+
+            try {
+                utils.showLoading();
+
+                await api.put(`/pedidos/atualizar-status.php`, {
+                    pedido_id: pedidoId,
+                    status: novoStatus
+                });
+
+                utils.showAlert('Status atualizado com sucesso!', 'success');
+                await carregarPedidos();
+
+                utils.hideLoading();
+            } catch (error) {
+                utils.hideLoading();
+                utils.showAlert('Erro ao atualizar status: ' + (error.message || 'Erro desconhecido'), 'error');
+            }
+        }
+
+        function verDetalhes(pedidoId) {
+            const pedido = todosPedidos.find(p => p.id === pedidoId);
+            if (!pedido) return;
+
+            alert(`Detalhes do Pedido #${pedidoId}\n\n` +
+                  `Cliente: ${pedido.cliente_nome}\n` +
+                  `Email: ${pedido.cliente_email}\n` +
+                  `Data: ${utils.formatDate(pedido.data_pedido)}\n` +
+                  `Status: ${getStatusLabel(pedido.status)}\n` +
+                  `Valor: ${utils.formatCurrency(pedido.valor_total)}\n` +
+                  `Pagamento: ${getMetodoPagamentoLabel(pedido.metodo_pagamento)}`
+            );
+        }
+
+        function atualizarEstatisticas() {
+            const total = todosPedidos.length;
+            const valorTotal = todosPedidos.reduce((sum, p) => sum + parseFloat(p.valor_total || 0), 0);
+            const pendentes = todosPedidos.filter(p => p.status === 'pendente').length;
+
+            document.getElementById('totalPedidos').textContent = total;
+            document.getElementById('valorTotal').textContent = utils.formatCurrency(valorTotal);
+            document.getElementById('totalPendentes').textContent = pendentes;
+        }
+
+        // Carregar pedidos ao iniciar
+        carregarPedidos();
+    </script>
+</body>
+</html>

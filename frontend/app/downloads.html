@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meus Downloads - Plataforma de Venda</title>
+    <link rel="stylesheet" href="/frontend/css/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <button onclick="history.back()" class="btn-back">
+                <i class="fa-solid fa-arrow-left"></i>
+            </button>
+            <h1>Meus Downloads</h1>
+            <div></div>
+        </header>
+
+        <main class="app-content">
+            <div id="downloads-list" class="downloads-container">
+                <!-- Downloads serão carregados aqui -->
+            </div>
+
+            <div id="empty-state" class="empty-state" style="display: none;">
+                <i class="fa-solid fa-download" style="font-size: 4rem; color: #ccc; margin-bottom: 1rem;"></i>
+                <p>Você ainda não possui produtos digitais</p>
+                <p style="color: #666; font-size: 0.9rem;">Compre produtos virtuais e baixe-os aqui!</p>
+                <a href="/app/produtos.html" class="btn btn-primary" style="margin-top: 1rem;">
+                    Ver Produtos
+                </a>
+            </div>
+        </main>
+
+        <nav class="bottom-nav">
+            <a href="/app/inicio.html" class="nav-item">
+                <i class="fa-solid fa-house nav-icon"></i>
+                <span>Início</span>
+            </a>
+            <a href="/app/produtos.html" class="nav-item">
+                <i class="fa-solid fa-box nav-icon"></i>
+                <span>Produtos</span>
+            </a>
+            <a href="/app/servicos.html" class="nav-item">
+                <i class="fa-solid fa-server nav-icon"></i>
+                <span>Serviços</span>
+            </a>
+            <a href="/app/downloads.html" class="nav-item active">
+                <i class="fa-solid fa-download nav-icon"></i>
+                <span>Downloads</span>
+            </a>
+            <a href="/app/perfil.html" class="nav-item">
+                <i class="fa-solid fa-user nav-icon"></i>
+                <span>Perfil</span>
+            </a>
+        </nav>
+    </div>
+
+    <script src="/frontend/js/app.js"></script>
+    <script src="/frontend/js/utils.js"></script>
+    <script>
+        checkAuth();
+
+        let downloads = [];
+
+        // Carregar downloads ao iniciar
+        window.addEventListener('DOMContentLoaded', () => {
+            carregarDownloads();
+        });
+
+        async function carregarDownloads() {
+            try {
+                utils.showLoading();
+
+                const response = await api.get('/produtos/meus-downloads.php');
+
+                if (response.success) {
+                    downloads = response.data.downloads;
+                    renderDownloads();
+                }
+
+                utils.hideLoading();
+            } catch (error) {
+                utils.hideLoading();
+                utils.showAlert('Erro ao carregar downloads: ' + error.message, 'error');
+            }
+        }
+
+        function renderDownloads() {
+            const container = document.getElementById('downloads-list');
+            const emptyState = document.getElementById('empty-state');
+
+            if (downloads.length === 0) {
+                container.style.display = 'none';
+                emptyState.style.display = 'flex';
+                return;
+            }
+
+            container.style.display = 'grid';
+            emptyState.style.display = 'none';
+
+            container.innerHTML = downloads.map(download => `
+                <div class="download-card">
+                    <div class="download-image">
+                        ${download.imagem ?
+                            `<img src="${download.imagem}" alt="${download.nome}">` :
+                            `<div class="no-image"><i class="fa-solid fa-file"></i></div>`
+                        }
+                    </div>
+                    <div class="download-info">
+                        <h3>${download.nome}</h3>
+                        <p class="download-meta">
+                            <i class="fa-solid fa-calendar"></i>
+                            Comprado em: ${utils.formatDate(download.data_compra)}
+                        </p>
+                        <p class="download-meta">
+                            <i class="fa-solid fa-file-arrow-down"></i>
+                            ${download.arquivo_nome_original}
+                        </p>
+                        <p class="download-meta">
+                            <i class="fa-solid fa-weight-hanging"></i>
+                            Tamanho: ${download.arquivo_tamanho_formatado}
+                        </p>
+                    </div>
+                    <div class="download-actions">
+                        <button onclick="baixarArquivo(${download.id}, '${download.nome}')" class="btn btn-primary btn-download">
+                            <i class="fa-solid fa-download"></i> Baixar
+                        </button>
+                        <a href="/app/pedidos.html?pedido=${download.pedido_id}" class="btn btn-secondary btn-ver-pedido">
+                            <i class="fa-solid fa-receipt"></i> Ver Pedido
+                        </a>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function baixarArquivo(produtoId, nomeProduto) {
+            try {
+                utils.showLoading('Preparando download...');
+
+                // Criar link temporário para download
+                const token = localStorage.getItem('token');
+                const downloadUrl = `${API_URL}/produtos/download.php?produto_id=${produtoId}`;
+
+                // Criar iframe invisível para download
+                const iframe = document.createElement('iframe');
+                iframe.style.display = 'none';
+                iframe.src = downloadUrl;
+
+                // Adicionar header de autenticação via iframe não funciona bem
+                // Vamos usar fetch com blob
+                const response = await fetch(downloadUrl, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error('Erro ao baixar arquivo');
+                }
+
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = nomeProduto;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+
+                utils.hideLoading();
+                utils.showAlert('Download iniciado!', 'success');
+
+            } catch (error) {
+                utils.hideLoading();
+                utils.showAlert('Erro ao baixar arquivo: ' + error.message, 'error');
+            }
+        }
+    </script>
+
+    <style>
+        .downloads-container {
+            display: grid;
+            gap: 1rem;
+            padding: 1rem;
+        }
+
+        .download-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            display: grid;
+            grid-template-columns: 100px 1fr;
+            gap: 1rem;
+            padding: 1rem;
+            transition: transform 0.2s;
+        }
+
+        .download-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .download-image {
+            width: 100px;
+            height: 100px;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .download-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .no-image {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 2rem;
+        }
+
+        .download-info {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .download-info h3 {
+            margin: 0;
+            font-size: 1.1rem;
+            color: #333;
+        }
+
+        .download-meta {
+            margin: 0;
+            font-size: 0.85rem;
+            color: #666;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .download-meta i {
+            color: #667eea;
+            width: 16px;
+        }
+
+        .download-actions {
+            grid-column: 1 / -1;
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .btn-download {
+            flex: 1;
+        }
+
+        .btn-ver-pedido {
+            flex: 1;
+            text-align: center;
+            text-decoration: none;
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 3rem 1rem;
+            text-align: center;
+        }
+
+        @media (min-width: 768px) {
+            .downloads-container {
+                grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+            }
+        }
+    </style>
+</body>
+</html>

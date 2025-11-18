@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#4CAF50">
+    <title>Configurações - Admin</title>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="stylesheet" href="/css/icons.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header class="header">
+        <div class="container header-content">
+            <a href="/admin/dashboard.html" class="logo">← Dashboard</a>
+            <h2>Configurações</h2>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <div class="container">
+            <div class="card">
+                <h3><i class="fa-solid fa-tag"></i> Nome da Plataforma</h3>
+                <p style="color: var(--text-secondary); margin-bottom: 1rem;">Personalize o nome que aparece no sistema</p>
+
+                <form id="configForm" onsubmit="salvarConfiguracoes(event)">
+                    <div class="form-group">
+                        <label class="form-label" for="nome_plataforma">
+                            Nome Curto
+                            <span style="color: #999; font-weight: normal;">(Aparece no logo)</span>
+                        </label>
+                        <input type="text" id="nome_plataforma" class="form-control" placeholder="Ex: PlataVenda" required maxlength="50">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="nome_completo">
+                            Nome Completo
+                            <span style="color: #999; font-weight: normal;">(Aparece no título)</span>
+                        </label>
+                        <input type="text" id="nome_completo" class="form-control" placeholder="Ex: Plataforma de Venda" required maxlength="100">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="tema">
+                            <i class="fa-solid fa-palette"></i> Tema Visual
+                            <span style="color: #999; font-weight: normal;">(Escolha o estilo da plataforma)</span>
+                        </label>
+                        <select id="tema" class="form-control" onchange="previewTema()" required>
+                            <option value="tema-a-ifood">🔴 iFood Style - Vermelho vibrante e moderno</option>
+                            <option value="tema-b-glass">💎 Glassmorphism - Efeito vidro transparente</option>
+                            <option value="tema-c-dark">🌙 Dark Minimal - Escuro e elegante</option>
+                        </select>
+                    </div>
+
+                    <div style="display: flex; gap: 1rem;">
+                        <button type="submit" class="btn btn-primary" style="flex: 1;">
+                            <i class="fa-solid fa-floppy-disk"></i> Salvar Alterações
+                        </button>
+                        <button type="button" onclick="window.location.href='/admin/dashboard.html'" class="btn btn-secondary">
+                            <i class="fa-solid fa-xmark"></i> Cancelar
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Alterar Senha -->
+            <div class="card">
+                <h3><i class="fa-solid fa-lock"></i> Alterar Senha</h3>
+                <p style="color: var(--text-secondary); margin-bottom: 1rem;">Altere sua senha de acesso ao sistema</p>
+
+                <form id="senhaForm" onsubmit="alterarSenha(event)">
+                    <div class="form-group">
+                        <label class="form-label" for="senha_atual">
+                            Senha Atual
+                        </label>
+                        <input type="password" id="senha_atual" class="form-control" placeholder="Digite sua senha atual" required minlength="6">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="senha_nova">
+                            Nova Senha
+                        </label>
+                        <input type="password" id="senha_nova" class="form-control" placeholder="Digite a nova senha (mínimo 6 caracteres)" required minlength="6">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="senha_confirmacao">
+                            Confirmar Nova Senha
+                        </label>
+                        <input type="password" id="senha_confirmacao" class="form-control" placeholder="Digite a nova senha novamente" required minlength="6">
+                    </div>
+
+                    <div style="display: flex; gap: 1rem;">
+                        <button type="submit" class="btn btn-primary" style="flex: 1;">
+                            <i class="fa-solid fa-key"></i> Alterar Senha
+                        </button>
+                        <button type="reset" class="btn btn-secondary">
+                            <i class="fa-solid fa-eraser"></i> Limpar
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Preview -->
+            <div class="card">
+                <h3><i class="fa-solid fa-eye"></i> Pré-visualização</h3>
+                <p style="color: var(--text-secondary); margin-bottom: 1rem;">Como ficará no sistema:</p>
+
+                <div style="background: var(--bg-secondary); padding: 1.5rem; border-radius: 8px; border: 1px solid rgba(59, 130, 246, 0.1);">
+                    <div style="background: var(--primary-color); color: white; padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
+                        <strong id="previewLogo" style="font-size: 1.2rem;">PlataVenda</strong>
+                    </div>
+                    <div style="background: var(--bg-card); padding: 1rem; border-radius: 8px; border: 1px solid rgba(59, 130, 246, 0.1);">
+                        <h4 id="previewTitulo" style="margin: 0; color: var(--text-primary);">Plataforma de Venda</h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="/js/app.js"></script>
+    <script src="/js/config.js"></script>
+    <script>
+        checkAuth();
+
+        const usuario = getUsuario();
+        if (!usuario || usuario.tipo !== 'admin') {
+            window.location.href = '/app/inicio.html';
+        }
+
+        // Carregar configurações atuais
+        async function carregarConfiguracoes() {
+            try {
+                utils.showLoading();
+
+                const response = await api.get('/admin/configuracoes.php');
+                const configs = response.data.configuracoes || [];
+
+                configs.forEach(config => {
+                    const input = document.getElementById(config.chave);
+                    if (input) {
+                        input.value = config.valor;
+                    }
+                });
+
+                atualizarPreview();
+                utils.hideLoading();
+            } catch (error) {
+                utils.hideLoading();
+
+                // Verificar se o erro é sobre tabela não existir
+                if (error.message && error.message.includes("doesn't exist")) {
+                    const instalar = confirm('A tabela de configurações não existe ainda.\n\nDeseja criar automaticamente?');
+                    if (instalar) {
+                        await instalarConfiguracoes();
+                    }
+                } else {
+                    console.error('Erro ao carregar:', error);
+                    utils.showAlert('Erro ao carregar configurações: ' + (error.message || 'Erro desconhecido'), 'error');
+                }
+            }
+        }
+
+        // Instalar tabela de configurações
+        async function instalarConfiguracoes() {
+            try {
+                utils.showLoading();
+                const response = await api.get('/admin/instalar-configuracoes.php');
+                utils.hideLoading();
+
+                utils.showAlert(response.message || 'Configurações instaladas com sucesso!');
+
+                // Recarregar após 1 segundo
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1000);
+            } catch (error) {
+                utils.hideLoading();
+                utils.showAlert('Erro ao instalar configurações: ' + (error.message || 'Erro desconhecido'), 'error');
+            }
+        }
+
+        // Salvar configurações
+        async function salvarConfiguracoes(event) {
+            event.preventDefault();
+
+            const nome_plataforma = document.getElementById('nome_plataforma').value.trim();
+            const nome_completo = document.getElementById('nome_completo').value.trim();
+            const tema = document.getElementById('tema').value;
+
+            if (!nome_plataforma || !nome_completo || !tema) {
+                utils.showAlert('Preencha todos os campos', 'error');
+                return;
+            }
+
+            try {
+                utils.showLoading();
+
+                await api.put('/admin/configuracoes.php', {
+                    configuracoes: [
+                        { chave: 'nome_plataforma', valor: nome_plataforma },
+                        { chave: 'nome_completo', valor: nome_completo },
+                        { chave: 'tema', valor: tema }
+                    ]
+                });
+
+                // Limpar cache do config.js
+                if (window.PlataformaConfig) {
+                    PlataformaConfig.limparCache();
+                }
+
+                utils.hideLoading();
+                utils.showAlert('Configurações salvas com sucesso!');
+
+                // Recarregar a página após 1 segundo para aplicar as mudanças
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1000);
+            } catch (error) {
+                utils.hideLoading();
+                utils.showAlert(error.message || 'Erro ao salvar configurações', 'error');
+            }
+        }
+
+        // Preview do tema
+        function previewTema() {
+            const tema = document.getElementById('tema').value;
+
+            // Remover temas antigos
+            document.querySelectorAll('link[data-tema]').forEach(link => link.remove());
+
+            // Adicionar novo tema
+            const link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = `/css/${tema}.css`;
+            link.setAttribute('data-tema', 'preview');
+            document.head.appendChild(link);
+        }
+
+        // Atualizar preview em tempo real
+        function atualizarPreview() {
+            const nome_plataforma = document.getElementById('nome_plataforma').value || 'PlataVenda';
+            const nome_completo = document.getElementById('nome_completo').value || 'Plataforma de Venda';
+
+            document.getElementById('previewLogo').textContent = nome_plataforma;
+            document.getElementById('previewTitulo').textContent = nome_completo;
+        }
+
+        // Adicionar listeners para atualizar preview
+        document.getElementById('nome_plataforma').addEventListener('input', atualizarPreview);
+        document.getElementById('nome_completo').addEventListener('input', atualizarPreview);
+
+        // Alterar senha
+        async function alterarSenha(event) {
+            event.preventDefault();
+
+            const senhaAtual = document.getElementById('senha_atual').value;
+            const senhaNova = document.getElementById('senha_nova').value;
+            const senhaConfirmacao = document.getElementById('senha_confirmacao').value;
+
+            // Validação cliente
+            if (senhaNova.length < 6) {
+                utils.showAlert('A nova senha deve ter no mínimo 6 caracteres', 'error');
+                return;
+            }
+
+            if (senhaNova !== senhaConfirmacao) {
+                utils.showAlert('A nova senha e a confirmação não coincidem', 'error');
+                return;
+            }
+
+            if (senhaAtual === senhaNova) {
+                utils.showAlert('A nova senha deve ser diferente da senha atual', 'error');
+                return;
+            }
+
+            try {
+                utils.showLoading();
+
+                await api.put('/usuarios/alterar-senha.php', {
+                    senha_atual: senhaAtual,
+                    senha_nova: senhaNova,
+                    senha_confirmacao: senhaConfirmacao
+                });
+
+                utils.hideLoading();
+                utils.showAlert('Senha alterada com sucesso!', 'success');
+
+                // Limpar formulário
+                document.getElementById('senhaForm').reset();
+
+            } catch (error) {
+                utils.hideLoading();
+                utils.showAlert(error.message || 'Erro ao alterar senha', 'error');
+            }
+        }
+
+        carregarConfiguracoes();
+    </script>
+</body>
+</html>

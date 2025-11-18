@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Ícones para APK</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 0.5rem;
+            font-size: 2rem;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 2rem;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: #333;
+        }
+
+        input, select, button {
+            padding: 0.75rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .color-input {
+            height: 60px;
+            cursor: pointer;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .preview-section {
+            margin: 2rem 0;
+            padding: 2rem;
+            background: #f5f5f5;
+            border-radius: 12px;
+        }
+
+        .preview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .preview-item {
+            text-align: center;
+            background: white;
+            padding: 1rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .preview-item canvas {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+        }
+
+        .preview-item p {
+            margin-top: 0.5rem;
+            font-size: 0.875rem;
+            color: #666;
+        }
+
+        .download-section {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: #e8f4f8;
+            border-radius: 12px;
+            border-left: 4px solid #667eea;
+        }
+
+        .download-buttons {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-top: 1rem;
+        }
+
+        .download-buttons button {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .alert {
+            padding: 1rem;
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 1rem;
+            }
+
+            .container {
+                padding: 1rem;
+            }
+
+            h1 {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎨 Gerador de Ícones para APK</h1>
+        <p class="subtitle">Crie todos os ícones necessários para gerar seu APK Android</p>
+
+        <div class="alert">
+            ⚠️ <strong>Importante:</strong> Este gerador cria ícones simples com texto/iniciais. Para logos complexos, use Photoshop/GIMP ou ferramentas online.
+        </div>
+
+        <div class="controls">
+            <div class="control-group">
+                <label for="text">Texto do Ícone (ex: PV)</label>
+                <input type="text" id="text" value="PV" maxlength="4" placeholder="PV">
+            </div>
+
+            <div class="control-group">
+                <label for="bgColor">Cor de Fundo</label>
+                <input type="color" id="bgColor" value="#EA1D2C" class="color-input">
+            </div>
+
+            <div class="control-group">
+                <label for="textColor">Cor do Texto</label>
+                <input type="color" id="textColor" value="#FFFFFF" class="color-input">
+            </div>
+
+            <div class="control-group">
+                <label for="fontSize">Tamanho da Fonte (%)</label>
+                <input type="range" id="fontSize" min="20" max="80" value="50">
+            </div>
+
+            <div class="control-group">
+                <label for="fontFamily">Fonte</label>
+                <select id="fontFamily">
+                    <option value="Arial">Arial</option>
+                    <option value="'Roboto', sans-serif" selected>Roboto</option>
+                    <option value="'Montserrat', sans-serif">Montserrat</option>
+                    <option value="Impact">Impact</option>
+                    <option value="'Courier New'">Courier New</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="borderRadius">Cantos Arredondados (%)</label>
+                <input type="range" id="borderRadius" min="0" max="50" value="15">
+            </div>
+        </div>
+
+        <button onclick="generateIcons()" style="width: 100%; padding: 1rem; font-size: 1.1rem; margin-bottom: 2rem;">
+            🎨 Gerar Ícones
+        </button>
+
+        <div class="preview-section">
+            <h2>📱 Pré-visualização</h2>
+            <div class="preview-grid" id="preview"></div>
+        </div>
+
+        <div class="download-section">
+            <h3>💾 Download dos Ícones</h3>
+            <p>Clique nos botões abaixo para baixar cada ícone:</p>
+            <div class="download-buttons" id="downloads"></div>
+        </div>
+    </div>
+
+    <script>
+        const sizes = [
+            { name: 'icon-72x72', size: 72 },
+            { name: 'icon-96x96', size: 96 },
+            { name: 'icon-128x128', size: 128 },
+            { name: 'icon-144x144', size: 144 },
+            { name: 'icon-152x152', size: 152 },
+            { name: 'icon-192x192', size: 192, important: true },
+            { name: 'icon-384x384', size: 384 },
+            { name: 'icon-512x512', size: 512, important: true },
+        ];
+
+        const maskableSizes = [
+            { name: 'icon-maskable-192x192', size: 192, important: true },
+            { name: 'icon-maskable-512x512', size: 512, important: true },
+        ];
+
+        function createIcon(size, text, bgColor, textColor, fontSize, fontFamily, borderRadius, isMaskable = false) {
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+
+            // Fundo
+            ctx.fillStyle = bgColor;
+            if (borderRadius > 0 && !isMaskable) {
+                const radius = (size * borderRadius) / 100;
+                roundRect(ctx, 0, 0, size, size, radius);
+                ctx.fill();
+            } else {
+                ctx.fillRect(0, 0, size, size);
+            }
+
+            // Texto
+            const fontSizePixels = (size * fontSize) / 100;
+            ctx.fillStyle = textColor;
+            ctx.font = `bold ${fontSizePixels}px ${fontFamily}`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            // Para maskable, adicionar padding (safe zone)
+            const centerY = isMaskable ? size / 2 : size / 2;
+            ctx.fillText(text, size / 2, centerY);
+
+            return canvas;
+        }
+
+        function roundRect(ctx, x, y, width, height, radius) {
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + width - radius, y);
+            ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+            ctx.lineTo(x + width, y + height - radius);
+            ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+            ctx.lineTo(x + radius, y + height);
+            ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+        }
+
+        function generateIcons() {
+            const text = document.getElementById('text').value || 'PV';
+            const bgColor = document.getElementById('bgColor').value;
+            const textColor = document.getElementById('textColor').value;
+            const fontSize = document.getElementById('fontSize').value;
+            const fontFamily = document.getElementById('fontFamily').value;
+            const borderRadius = document.getElementById('borderRadius').value;
+
+            const previewDiv = document.getElementById('preview');
+            const downloadsDiv = document.getElementById('downloads');
+
+            previewDiv.innerHTML = '';
+            downloadsDiv.innerHTML = '';
+
+            // Gerar ícones normais
+            sizes.forEach(({ name, size, important }) => {
+                const canvas = createIcon(size, text, bgColor, textColor, fontSize, fontFamily, borderRadius);
+
+                // Preview
+                const previewItem = document.createElement('div');
+                previewItem.className = 'preview-item';
+
+                const previewCanvas = createIcon(128, text, bgColor, textColor, fontSize, fontFamily, borderRadius);
+                previewItem.appendChild(previewCanvas);
+
+                const label = document.createElement('p');
+                label.textContent = `${name}.png`;
+                if (important) {
+                    label.innerHTML += ' <strong style="color: #EA1D2C;">⭐</strong>';
+                }
+                previewItem.appendChild(label);
+
+                previewDiv.appendChild(previewItem);
+
+                // Download button
+                const btn = document.createElement('button');
+                btn.textContent = `📥 ${name}.png`;
+                btn.onclick = () => downloadCanvas(canvas, name);
+                downloadsDiv.appendChild(btn);
+            });
+
+            // Gerar ícones maskable
+            maskableSizes.forEach(({ name, size, important }) => {
+                const canvas = createIcon(size, text, bgColor, textColor, fontSize * 0.8, fontFamily, 0, true);
+
+                // Preview
+                const previewItem = document.createElement('div');
+                previewItem.className = 'preview-item';
+
+                const previewCanvas = createIcon(128, text, bgColor, textColor, fontSize * 0.8, fontFamily, 0, true);
+                previewItem.appendChild(previewCanvas);
+
+                const label = document.createElement('p');
+                label.textContent = `${name}.png`;
+                label.innerHTML += ' <strong style="color: #EA1D2C;">⭐ MASKABLE</strong>';
+                previewItem.appendChild(label);
+
+                previewDiv.appendChild(previewItem);
+
+                // Download button
+                const btn = document.createElement('button');
+                btn.textContent = `📥 ${name}.png`;
+                btn.onclick = () => downloadCanvas(canvas, name);
+                downloadsDiv.appendChild(btn);
+            });
+        }
+
+        function downloadCanvas(canvas, filename) {
+            const link = document.createElement('a');
+            link.download = `${filename}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+
+        // Auto-gerar ao carregar
+        window.addEventListener('load', generateIcons);
+
+        // Auto-atualizar ao mudar valores
+        document.querySelectorAll('input, select').forEach(input => {
+            input.addEventListener('input', generateIcons);
+        });
+    </script>
+</body>
+</html>

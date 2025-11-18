@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#4CAF50">
+    <title>Busca - Plataforma de Venda</title>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/icons.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <div class="form-group" style="margin: 0;">
+                <input type="search" id="campoBusca" class="form-control" placeholder="Buscar produtos e serviços..." oninput="buscar()">
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <div class="container">
+            <!-- Filtros -->
+            <div class="card">
+                <h3>Filtros</h3>
+                <div class="form-group">
+                    <label class="form-label">Tipo</label>
+                    <select id="filtroTipo" class="form-control" onchange="buscar()">
+                        <option value="">Todos</option>
+                        <option value="produto">Produtos</option>
+                        <option value="servico">Serviços</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Faixa de Preço</label>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <input type="number" id="precoMin" class="form-control" placeholder="Min" onchange="buscar()">
+                        <input type="number" id="precoMax" class="form-control" placeholder="Max" onchange="buscar()">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Resultados -->
+            <div>
+                <h3 id="tituloResultados">Resultados</h3>
+                <div id="resultados">
+                    <!-- Resultados da busca -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal Detalhes do Produto/Serviço -->
+    <div id="modalDetalhes" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; z-index: 9999; padding: 1rem;">
+        <div style="background: var(--bg-card); border: 1px solid rgba(59, 130, 246, 0.2); border-radius: 12px; max-width: 500px; width: 100%; max-height: 90vh; overflow-y: auto;">
+            <div style="padding: 1.5rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <h3 id="modalTitulo" style="margin: 0; color: var(--text-primary);"></h3>
+                    <button onclick="fecharModal()" style="background: none; border: none; font-size: 2rem; cursor: pointer; color: var(--text-secondary);">×</button>
+                </div>
+
+                <img id="modalImagem" style="width: 100%; height: 250px; object-fit: cover; border-radius: 8px; margin-bottom: 1rem;">
+
+                <div id="modalDescricao" style="color: var(--text-secondary); margin-bottom: 1rem; line-height: 1.6;"></div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; padding: 1rem; background: var(--bg-secondary); border-radius: 8px;">
+                    <span style="font-weight: 600; color: var(--text-primary);">Preço:</span>
+                    <span id="modalPreco" style="font-size: 1.5rem; font-weight: 700; color: var(--primary-color);"></span>
+                </div>
+
+                <div id="modalQuantidade" style="margin-bottom: 1rem;">
+                    <label style="display: block; margin-bottom: 0.5rem; font-weight: 600; color: var(--text-primary);">Quantidade:</label>
+                    <input type="number" id="inputQuantidade" value="1" min="1" class="form-control" style="width: 100px;">
+                </div>
+
+                <div style="display: flex; gap: 0.5rem;">
+                    <button onclick="comprarItem()" class="btn btn-primary" style="flex: 1;">
+                        <i class="fa-solid fa-shopping-cart"></i> Comprar Agora
+                    </button>
+                    <button onclick="fecharModal()" class="btn btn-secondary">
+                        Cancelar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <nav class="bottom-nav">
+        <a href="/app/inicio.html" class="nav-item">
+            <i class="fa-solid fa-house nav-icon"></i>
+            <span>Início</span>
+        </a>
+        <a href="/app/busca.html" class="nav-item active">
+            <i class="fa-solid fa-magnifying-glass nav-icon"></i>
+            <span>Busca</span>
+        </a>
+        <a href="/app/pedidos.html" class="nav-item">
+            <i class="fa-solid fa-box nav-icon"></i>
+            <span>Pedidos</span>
+        </a>
+        <a href="/app/servicos.html" class="nav-item">
+            <i class="fa-solid fa-wrench nav-icon"></i>
+            <span>Serviços</span>
+        </a>
+        <a href="/app/conta.html" class="nav-item">
+            <i class="fa-solid fa-user nav-icon"></i>
+            <span>Conta</span>
+        </a>
+    </nav>
+
+    <script src="/js/app.js"></script>
+    <script src="/js/config.js"></script>
+    <script>
+        checkAuth();
+
+        let timeoutBusca;
+
+        async function buscar() {
+            clearTimeout(timeoutBusca);
+
+            timeoutBusca = setTimeout(async () => {
+                const termo = document.getElementById('campoBusca').value;
+                const tipo = document.getElementById('filtroTipo').value;
+                const precoMin = document.getElementById('precoMin').value || 0;
+                const precoMax = document.getElementById('precoMax').value || 999999;
+
+                try {
+                    let resultados = [];
+
+                    if (tipo === 'produto' || tipo === '') {
+                        const produtos = await api.get(`/produtos/listar.php?busca=${termo}&preco_min=${precoMin}&preco_max=${precoMax}`);
+                        resultados = [...resultados, ...produtos.data.produtos.map(p => ({ ...p, tipo: 'produto' }))];
+                    }
+
+                    if (tipo === 'servico' || tipo === '') {
+                        const servicos = await api.get(`/servicos/listar.php?busca=${termo}&preco_min=${precoMin}&preco_max=${precoMax}`);
+                        resultados = [...resultados, ...servicos.data.servicos.map(s => ({ ...s, tipo: 'servico' }))];
+                    }
+
+                    renderResultados(resultados);
+                } catch (error) {
+                    utils.showAlert('Erro ao buscar', 'error');
+                }
+            }, 300);
+        }
+
+        function renderResultados(resultados) {
+            const container = document.getElementById('resultados');
+            const titulo = document.getElementById('tituloResultados');
+
+            titulo.textContent = `Resultados (${resultados.length})`;
+
+            if (resultados.length === 0) {
+                container.innerHTML = '<p style="color: #666; text-align: center; padding: 2rem;">Nenhum resultado encontrado</p>';
+                return;
+            }
+
+            container.innerHTML = resultados.map(item => `
+                <a href="#" onclick="verDetalhes('${item.tipo}', ${item.id}); return false;" class="card product-card" style="text-decoration: none; color: inherit; display: flex; cursor: pointer;">
+                    <img src="${item.imagem || 'data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27200%27 height=%27200%27%3E%3Crect fill=%27%23e0e0e0%27 width=%27200%27 height=%27200%27/%3E%3Ctext fill=%27%23999%27 x=%2750%25%27 y=%2750%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-family=%27sans-serif%27 font-size=%2720%27%3ESem Imagem%3C/text%3E%3C/svg%3E'}"
+                         alt="${item.nome}"
+                         class="product-image"
+                         onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27200%27 height=%27200%27%3E%3Crect fill=%27%23e0e0e0%27 width=%27200%27 height=%27200%27/%3E%3Ctext fill=%27%23999%27 x=%2750%25%27 y=%2750%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-family=%27sans-serif%27 font-size=%2720%27%3ESem Imagem%3C/text%3E%3C/svg%3E'">
+                    <div class="product-info">
+                        <div class="product-title">${item.nome}</div>
+                        <p style="color: #666; font-size: 0.9rem;">${item.descricao || 'Sem descrição'}</p>
+                        <div class="product-price">${utils.formatCurrency(item.preco || item.valor)}</div>
+                        <small style="color: #666;">${item.tipo === 'produto' ? 'Produto' : 'Serviço'}</small>
+                    </div>
+                </a>
+            `).join('');
+        }
+
+        let itemAtual = null;
+
+        async function verDetalhes(tipo, id) {
+            try {
+                utils.showLoading();
+
+                const endpoint = tipo === 'produto' ? '/produtos/detalhes.php' : '/servicos/detalhes.php';
+                const response = await api.get(`${endpoint}?id=${id}`);
+                const item = response.data[tipo];
+
+                itemAtual = { tipo, ...item };
+
+                // Preencher modal
+                document.getElementById('modalTitulo').textContent = item.nome;
+                document.getElementById('modalImagem').src = item.imagem || 'data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27200%27 height=%27200%27%3E%3Crect fill=%27%23e0e0e0%27 width=%27200%27 height=%27200%27/%3E%3Ctext fill=%27%23999%27 x=%2750%25%27 y=%2750%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-family=%27sans-serif%27 font-size=%2720%27%3ESem Imagem%3C/text%3E%3C/svg%3E';
+                document.getElementById('modalDescricao').textContent = item.descricao || 'Sem descrição disponível';
+
+                const preco = tipo === 'produto' ? item.preco : item.valor;
+                const precoFormatado = utils.formatCurrency(preco);
+                const precoTexto = tipo === 'servico' && item.tipo_cobranca === 'mensal' ? `${precoFormatado}/mês` : precoFormatado;
+                document.getElementById('modalPreco').textContent = precoTexto;
+
+                // Mostrar quantidade apenas para produtos
+                if (tipo === 'produto') {
+                    document.getElementById('modalQuantidade').style.display = 'block';
+                    document.getElementById('inputQuantidade').value = 1;
+                } else {
+                    document.getElementById('modalQuantidade').style.display = 'none';
+                }
+
+                // Abrir modal
+                document.getElementById('modalDetalhes').style.display = 'flex';
+
+                utils.hideLoading();
+            } catch (error) {
+                utils.hideLoading();
+                utils.showAlert('Erro ao carregar detalhes: ' + (error.message || 'Erro desconhecido'), 'error');
+            }
+        }
+
+        function fecharModal() {
+            document.getElementById('modalDetalhes').style.display = 'none';
+            itemAtual = null;
+        }
+
+        async function comprarItem() {
+            if (!itemAtual) return;
+
+            try {
+                utils.showLoading();
+
+                if (itemAtual.tipo === 'produto') {
+                    // Criar pedido
+                    const quantidade = parseInt(document.getElementById('inputQuantidade').value) || 1;
+
+                    const response = await api.post('/pedidos/criar.php', {
+                        produto_id: itemAtual.id,
+                        quantidade: quantidade
+                    });
+
+                    utils.hideLoading();
+                    fecharModal();
+
+                    // Redirecionar para página de pagamento
+                    window.location.href = `/app/pagamento.html?pedido_id=${response.data.pedido_id}`;
+
+                } else {
+                    // Criar assinatura de serviço
+                    const response = await api.post('/usuarios/assinaturas.php', {
+                        servico_id: itemAtual.id,
+                        valor: itemAtual.valor,
+                        status: 'pendente'
+                    });
+
+                    utils.hideLoading();
+                    fecharModal();
+
+                    // Redirecionar para página de pagamento
+                    window.location.href = `/app/pagamento.html?assinatura_id=${response.data.assinatura_id}`;
+                }
+
+            } catch (error) {
+                utils.hideLoading();
+                utils.showAlert('Erro ao processar compra: ' + (error.message || 'Erro desconhecido'), 'error');
+            }
+        }
+
+        // Fechar modal ao clicar fora
+        document.getElementById('modalDetalhes').addEventListener('click', function(e) {
+            if (e.target === this) {
+                fecharModal();
+            }
+        });
+
+        // Busca inicial
+        buscar();
+    </script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#4CAF50">
+    <title>Cadastro - Plataforma de Venda</title>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="stylesheet" href="/css/icons.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <div style="min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem 0;">
+            <div class="card" style="max-width: 400px; width: 100%;">
+                <h1 class="text-center mb-1" style="color: var(--primary-color);">Criar Conta</h1>
+                <p class="text-center mb-1 platform-subtitle" style="color: #666;">Crie sua conta na <span class="platform-name">Plataforma de Venda</span></p>
+
+                <form id="cadastroForm" onsubmit="handleCadastro(event)">
+                    <div class="form-group">
+                        <label class="form-label" for="nome">Nome Completo</label>
+                        <input type="text" id="nome" class="form-control" placeholder="Seu nome" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="email">Email</label>
+                        <input type="email" id="email" class="form-control" placeholder="seu@email.com" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="telefone">Telefone (opcional)</label>
+                        <input type="tel" id="telefone" class="form-control" placeholder="(00) 00000-0000">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="senha">Senha</label>
+                        <input type="password" id="senha" class="form-control" placeholder="••••••••" required minlength="6">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="confirmar-senha">Confirmar Senha</label>
+                        <input type="password" id="confirmar-senha" class="form-control" placeholder="••••••••" required minlength="6">
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-block">Criar Conta</button>
+                </form>
+
+                <div class="mt-1">
+                    <button onclick="handleGoogleLogin()" class="btn btn-secondary btn-block">
+                        Cadastrar com Google
+                    </button>
+                </div>
+
+                <hr style="margin: 1.5rem 0;">
+
+                <div class="text-center">
+                    <p style="color: #666;">Já tem uma conta?</p>
+                    <a href="/index.html" class="btn btn-secondary btn-block">Fazer Login</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/app.js"></script>
+    <script src="/js/config.js"></script>
+    <script src="/js/auth.js"></script>
+</body>
+</html>

@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#4CAF50">
+    <title>Início - Plataforma de Venda</title>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/icons.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+</head>
+<body>
+    <header class="header">
+        <div class="container header-content">
+            <a href="/app/inicio.html" class="logo">PlataVenda</a>
+            <div id="nomeUsuario" style="font-weight: 500;"></div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <div class="container">
+            <!-- Banner Rotativo -->
+            <div class="banner-slider" id="bannerSlider">
+                <!-- Banners serão inseridos aqui -->
+            </div>
+
+            <!-- Seção de Produtos -->
+            <div class="mb-1">
+                <h2>Produtos em Destaque</h2>
+                <div class="products-grid" id="produtosDestaque">
+                    <!-- Produtos em destaque -->
+                </div>
+            </div>
+
+            <!-- Seção de Serviços -->
+            <div class="mb-1">
+                <h2>Serviços</h2>
+                <div class="products-grid" id="servicosDestaque">
+                    <!-- Serviços em destaque -->
+                </div>
+            </div>
+
+            <!-- Todos os Produtos -->
+            <div>
+                <h2>Todos os Produtos</h2>
+                <div class="products-grid" id="todosProdutos">
+                    <!-- Todos os produtos -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal Detalhes do Produto/Serviço -->
+    <div id="modalDetalhes" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; z-index: 9999; padding: 1rem;">
+        <div style="background: var(--bg-card); border: 1px solid rgba(59, 130, 246, 0.2); border-radius: 12px; max-width: 500px; width: 100%; max-height: 90vh; overflow-y: auto;">
+            <div style="padding: 1.5rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <h3 id="modalTitulo" style="margin: 0; color: var(--text-primary);"></h3>
+                    <button onclick="fecharModal()" style="background: none; border: none; font-size: 2rem; cursor: pointer; color: var(--text-secondary);">×</button>
+                </div>
+
+                <img id="modalImagem" style="width: 100%; height: 250px; object-fit: cover; border-radius: 8px; margin-bottom: 1rem;">
+
+                <div id="modalDescricao" style="color: var(--text-secondary); margin-bottom: 1rem; line-height: 1.6;"></div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; padding: 1rem; background: var(--bg-secondary); border-radius: 8px;">
+                    <span style="font-weight: 600; color: var(--text-primary);">Preço:</span>
+                    <span id="modalPreco" style="font-size: 1.5rem; font-weight: 700; color: var(--primary-color);"></span>
+                </div>
+
+                <div id="modalQuantidade" style="margin-bottom: 1rem;">
+                    <label style="display: block; margin-bottom: 0.5rem; font-weight: 600; color: var(--text-primary);">Quantidade:</label>
+                    <input type="number" id="inputQuantidade" value="1" min="1" class="form-control" style="width: 100px;">
+                </div>
+
+                <div style="display: flex; gap: 0.5rem;">
+                    <button onclick="comprarItem()" class="btn btn-primary" style="flex: 1;">
+                        <i class="fa-solid fa-shopping-cart"></i> Comprar Agora
+                    </button>
+                    <button onclick="fecharModal()" class="btn btn-secondary">
+                        Cancelar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <nav class="bottom-nav">
+        <a href="/app/inicio.html" class="nav-item active">
+            <i class="fa-solid fa-house nav-icon"></i>
+            <span>Início</span>
+        </a>
+        <a href="/app/busca.html" class="nav-item">
+            <i class="fa-solid fa-magnifying-glass nav-icon"></i>
+            <span>Busca</span>
+        </a>
+        <a href="/app/pedidos.html" class="nav-item">
+            <i class="fa-solid fa-box nav-icon"></i>
+            <span>Pedidos</span>
+        </a>
+        <a href="/app/servicos.html" class="nav-item">
+            <i class="fa-solid fa-wrench nav-icon"></i>
+            <span>Serviços</span>
+        </a>
+        <a href="/app/conta.html" class="nav-item">
+            <i class="fa-solid fa-user nav-icon"></i>
+            <span>Conta</span>
+        </a>
+    </nav>
+
+    <script src="/js/app.js"></script>
+    <script src="/js/config.js"></script>
+    <script>
+        checkAuth();
+
+        const usuario = getUsuario();
+        if (usuario) {
+            document.getElementById('nomeUsuario').textContent = usuario.nome;
+        }
+
+        let currentBanner = 0;
+        let banners = [];
+
+        // Carregar produtos e serviços em destaque
+        async function carregarInicio() {
+            try {
+                utils.showLoading();
+
+                // Buscar produtos em destaque
+                const produtosDestaque = await api.get('/produtos/listar.php?destaque=true&limite=6');
+                renderProdutos(produtosDestaque.data.produtos, 'produtosDestaque');
+
+                // Buscar serviços em destaque
+                const servicosDestaque = await api.get('/servicos/listar.php?destaque=true&limite=6');
+                renderServicos(servicosDestaque.data.servicos, 'servicosDestaque');
+
+                // Buscar todos os produtos
+                const todosProdutos = await api.get('/produtos/listar.php?limite=10');
+                renderProdutos(todosProdutos.data.produtos, 'todosProdutos');
+
+                // Buscar produtos e serviços marcados para banner
+                const produtosBanner = await api.get('/produtos/listar.php?banner=true&limite=10');
+                const servicosBanner = await api.get('/servicos/listar.php?banner=true&limite=10');
+
+                // Montar banners dos itens marcados como banner
+                banners = [
+                    ...produtosBanner.data.produtos.map(p => ({ ...p, tipo: 'produto' })),
+                    ...servicosBanner.data.servicos.map(s => ({ ...s, tipo: 'servico' }))
+                ];
+
+                renderBanners();
+                startBannerSlider();
+
+                utils.hideLoading();
+            } catch (error) {
+                utils.hideLoading();
+                utils.showAlert('Erro ao carregar dados', 'error');
+            }
+        }
+
+        function renderBanners() {
+            const container = document.getElementById('bannerSlider');
+
+            if (banners.length === 0) {
+                container.innerHTML = '<div style="height: 200px; display: flex; align-items: center; justify-content: center; background: #f0f0f0;">Sem itens em destaque</div>';
+                return;
+            }
+
+            container.innerHTML = banners.map((item, index) => `
+                <div class="banner-slide ${index === 0 ? 'active' : ''}" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; color: white; padding: 2rem; text-align: center; cursor: pointer;" onclick="verDetalhes('${item.tipo}', ${item.id})">
+                    <div>
+                        <h3 style="font-size: 1.5rem; margin-bottom: 0.5rem;">${item.nome}</h3>
+                        <p style="font-size: 1.25rem; font-weight: bold;">${utils.formatCurrency(item.preco || item.valor)}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function startBannerSlider() {
+            if (banners.length <= 1) return;
+
+            setInterval(() => {
+                const slides = document.querySelectorAll('.banner-slide');
+                slides[currentBanner].classList.remove('active');
+                currentBanner = (currentBanner + 1) % slides.length;
+                slides[currentBanner].classList.add('active');
+            }, 3000);
+        }
+
+        function renderProdutos(produtos, containerId) {
+            const container = document.getElementById(containerId);
+
+            if (produtos.length === 0) {
+                container.innerHTML = '<p style="color: var(--text-secondary);">Nenhum produto disponível</p>';
+                return;
+            }
+
+            container.innerHTML = produtos.map(produto => `
+                <a href="#" onclick="verDetalhes('produto', ${produto.id}); return false;" class="product-grid-item">
+                    <img src="${produto.imagem || 'data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27200%27 height=%27200%27%3E%3Crect fill=%27%23e0e0e0%27 width=%27200%27 height=%27200%27/%3E%3Ctext fill=%27%23999%27 x=%2750%25%27 y=%2750%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-family=%27sans-serif%27 font-size=%2720%27%3ESem Imagem%3C/text%3E%3C/svg%3E'}"
+                         alt="${produto.nome}"
+                         class="product-grid-image"
+                         onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27200%27 height=%27200%27%3E%3Crect fill=%27%23e0e0e0%27 width=%27200%27 height=%27200%27/%3E%3Ctext fill=%27%23999%27 x=%2750%25%27 y=%2750%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-family=%27sans-serif%27 font-size=%2720%27%3ESem Imagem%3C/text%3E%3C/svg%3E'">
+                    <div style="padding: 0.75rem;">
+                        <div class="product-title" style="font-size: 0.9rem;">${produto.nome}</div>
+                        <div class="product-price" style="font-size: 1rem;">${utils.formatCurrency(produto.preco)}</div>
+                    </div>
+                </a>
+            `).join('');
+        }
+
+        function renderServicos(servicos, containerId) {
+            const container = document.getElementById(containerId);
+
+            if (servicos.length === 0) {
+                container.innerHTML = '<p style="color: var(--text-secondary);">Nenhum serviço disponível</p>';
+                return;
+            }
+
+            container.innerHTML = servicos.map(servico => `
+                <a href="#" onclick="verDetalhes('servico', ${servico.id}); return false;" class="product-grid-item">
+                    <img src="${servico.imagem || 'data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27200%27 height=%27200%27%3E%3Crect fill=%27%23e0e0e0%27 width=%27200%27 height=%27200%27/%3E%3Ctext fill=%27%23999%27 x=%2750%25%27 y=%2750%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-family=%27sans-serif%27 font-size=%2720%27%3ESem Imagem%3C/text%3E%3C/svg%3E'}"
+                         alt="${servico.nome}"
+                         class="product-grid-image"
+                         onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27200%27 height=%27200%27%3E%3Crect fill=%27%23e0e0e0%27 width=%27200%27 height=%27200%27/%3E%3Ctext fill=%27%23999%27 x=%2750%25%27 y=%2750%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-family=%27sans-serif%27 font-size=%2720%27%3ESem Imagem%3C/text%3E%3C/svg%3E'">
+                    <div style="padding: 0.75rem;">
+                        <div class="product-title" style="font-size: 0.9rem;">${servico.nome}</div>
+                        <div class="product-price" style="font-size: 1rem;">${utils.formatCurrency(servico.valor)}</div>
+                        <small style="color: var(--text-tertiary);">${servico.tipo_cobranca === 'mensal' ? 'Mensal' : 'Único'}</small>
+                    </div>
+                </a>
+            `).join('');
+        }
+
+        let itemAtual = null;
+
+        async function verDetalhes(tipo, id) {
+            try {
+                utils.showLoading();
+
+                const endpoint = tipo === 'produto' ? '/produtos/detalhes.php' : '/servicos/detalhes.php';
+                const response = await api.get(`${endpoint}?id=${id}`);
+                const item = response.data[tipo];
+
+                itemAtual = { tipo, ...item };
+
+                // Preencher modal
+                document.getElementById('modalTitulo').textContent = item.nome;
+                document.getElementById('modalImagem').src = item.imagem || 'data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27200%27 height=%27200%27%3E%3Crect fill=%27%23e0e0e0%27 width=%27200%27 height=%27200%27/%3E%3Ctext fill=%27%23999%27 x=%2750%25%27 y=%2750%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-family=%27sans-serif%27 font-size=%2720%27%3ESem Imagem%3C/text%3E%3C/svg%3E';
+                document.getElementById('modalDescricao').textContent = item.descricao || 'Sem descrição disponível';
+
+                const preco = tipo === 'produto' ? item.preco : item.valor;
+                const precoFormatado = utils.formatCurrency(preco);
+                const precoTexto = tipo === 'servico' && item.tipo_cobranca === 'mensal' ? `${precoFormatado}/mês` : precoFormatado;
+                document.getElementById('modalPreco').textContent = precoTexto;
+
+                // Mostrar quantidade apenas para produtos
+                if (tipo === 'produto') {
+                    document.getElementById('modalQuantidade').style.display = 'block';
+                    document.getElementById('inputQuantidade').value = 1;
+                } else {
+                    document.getElementById('modalQuantidade').style.display = 'none';
+                }
+
+                // Abrir modal
+                document.getElementById('modalDetalhes').style.display = 'flex';
+
+                utils.hideLoading();
+            } catch (error) {
+                utils.hideLoading();
+                utils.showAlert('Erro ao carregar detalhes: ' + (error.message || 'Erro desconhecido'), 'error');
+            }
+        }
+
+        function fecharModal() {
+            document.getElementById('modalDetalhes').style.display = 'none';
+            itemAtual = null;
+        }
+
+        async function comprarItem() {
+            if (!itemAtual) return;
+
+            try {
+                utils.showLoading();
+
+                if (itemAtual.tipo === 'produto') {
+                    // Criar pedido
+                    const quantidade = parseInt(document.getElementById('inputQuantidade').value) || 1;
+
+                    const response = await api.post('/pedidos/criar.php', {
+                        produto_id: itemAtual.id,
+                        quantidade: quantidade
+                    });
+
+                    utils.hideLoading();
+                    fecharModal();
+
+                    // Redirecionar para página de pagamento
+                    window.location.href = `/app/pagamento.html?pedido_id=${response.data.pedido_id}`;
+
+                } else {
+                    // Criar assinatura de serviço com status pendente (será ativa após pagamento)
+                    const response = await api.post('/usuarios/assinaturas.php', {
+                        servico_id: itemAtual.id,
+                        valor: itemAtual.valor,
+                        status: 'pendente'
+                    });
+
+                    utils.hideLoading();
+                    fecharModal();
+
+                    // Redirecionar para página de pagamento
+                    window.location.href = `/app/pagamento.html?assinatura_id=${response.data.assinatura_id}`;
+                }
+
+            } catch (error) {
+                utils.hideLoading();
+                utils.showAlert('Erro ao processar compra: ' + (error.message || 'Erro desconhecido'), 'error');
+            }
+        }
+
+        // Fechar modal ao clicar fora
+        document.getElementById('modalDetalhes').addEventListener('click', function(e) {
+            if (e.target === this) {
+                fecharModal();
+            }
+        });
+
+        // Carregar dados ao iniciar
+        carregarInicio();
+    </script>
+</body>
+</html>

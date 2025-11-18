@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#4CAF50">
+    <title>Minha Conta - Plataforma de Venda</title>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/icons.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+</head>
+<body>
+    <header class="header">
+        <div class="container header-content">
+            <a href="/app/inicio.html" class="logo">PlataVenda</a>
+            <h2>Minha Conta</h2>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <div class="container">
+            <!-- Perfil do Usuário -->
+            <div class="card">
+                <div style="text-align: center; margin-bottom: 1.5rem;">
+                    <div style="width: 80px; height: 80px; border-radius: 50%; background: var(--primary-color); color: white; display: flex; align-items: center; justify-content: center; font-size: 2rem; margin: 0 auto 1rem;" id="avatarUsuario">
+                    </div>
+                    <h2 id="nomeUsuario"></h2>
+                    <p id="emailUsuario" style="color: var(--text-secondary);"></p>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Nome</label>
+                    <input type="text" id="nome" class="form-control" disabled>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Email</label>
+                    <input type="email" id="email" class="form-control" disabled>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Telefone</label>
+                    <input type="tel" id="telefone" class="form-control">
+                </div>
+
+                <button onclick="atualizarPerfil()" class="btn btn-primary btn-block">
+                    Atualizar Dados
+                </button>
+            </div>
+
+            <!-- Opções da Conta -->
+            <div class="card">
+                <h3>Configurações</h3>
+
+                <button onclick="alterarSenha()" class="btn btn-secondary btn-block mb-1">
+                    Alterar Senha
+                </button>
+
+                <button onclick="logout()" class="btn btn-secondary btn-block" style="background: var(--danger-color); color: white;">
+                    Sair da Conta
+                </button>
+            </div>
+
+            <!-- Estatísticas -->
+            <div class="card">
+                <h3>Resumo</h3>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; text-align: center;">
+                    <div>
+                        <div style="font-size: 2rem; color: var(--primary-color);" id="totalPedidos">0</div>
+                        <div style="color: var(--text-secondary);">Pedidos</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 2rem; color: var(--secondary-color);" id="totalServicos">0</div>
+                        <div style="color: var(--text-secondary);">Serviços</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <nav class="bottom-nav">
+        <a href="/app/inicio.html" class="nav-item">
+            <i class="fa-solid fa-house nav-icon"></i>
+            <span>Início</span>
+        </a>
+        <a href="/app/busca.html" class="nav-item">
+            <i class="fa-solid fa-magnifying-glass nav-icon"></i>
+            <span>Busca</span>
+        </a>
+        <a href="/app/pedidos.html" class="nav-item">
+            <i class="fa-solid fa-box nav-icon"></i>
+            <span>Pedidos</span>
+        </a>
+        <a href="/app/servicos.html" class="nav-item">
+            <i class="fa-solid fa-wrench nav-icon"></i>
+            <span>Serviços</span>
+        </a>
+        <a href="/app/conta.html" class="nav-item active">
+            <i class="fa-solid fa-user nav-icon"></i>
+            <span>Conta</span>
+        </a>
+    </nav>
+
+    <!-- Modal Alterar Senha -->
+    <div id="modalSenha" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; z-index: 9999; padding: 1rem;">
+        <div style="background: var(--bg-card); border: 1px solid rgba(59, 130, 246, 0.2); border-radius: 12px; max-width: 500px; width: 100%; padding: 2rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h3 style="margin: 0; color: var(--text-primary);">Alterar Senha</h3>
+                <button onclick="fecharModalSenha()" style="background: none; border: none; font-size: 2rem; cursor: pointer; color: var(--text-secondary);">×</button>
+            </div>
+
+            <form id="formSenha" onsubmit="salvarSenha(event)">
+                <div class="form-group">
+                    <label class="form-label" for="senhaAtual">Senha Atual</label>
+                    <input type="password" id="senhaAtual" class="form-control" required minlength="6" placeholder="Digite sua senha atual">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="senhaNova">Nova Senha</label>
+                    <input type="password" id="senhaNova" class="form-control" required minlength="6" placeholder="Digite a nova senha (mínimo 6 caracteres)">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="senhaConfirmacao">Confirmar Nova Senha</label>
+                    <input type="password" id="senhaConfirmacao" class="form-control" required minlength="6" placeholder="Digite a nova senha novamente">
+                </div>
+
+                <div style="display: flex; gap: 0.5rem; margin-top: 2rem;">
+                    <button type="submit" class="btn btn-primary" style="flex: 1;">
+                        <i class="fa-solid fa-key"></i> Alterar Senha
+                    </button>
+                    <button type="button" onclick="fecharModalSenha()" class="btn btn-secondary">
+                        Cancelar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/app.js"></script>
+    <script src="/js/config.js"></script>
+    <script>
+        checkAuth();
+
+        const usuario = getUsuario();
+
+        if (usuario) {
+            document.getElementById('nomeUsuario').textContent = usuario.nome;
+            document.getElementById('emailUsuario').textContent = usuario.email;
+            document.getElementById('nome').value = usuario.nome;
+            document.getElementById('email').value = usuario.email;
+            document.getElementById('telefone').value = usuario.telefone || '';
+
+            // Avatar com inicial do nome
+            const inicial = usuario.nome.charAt(0).toUpperCase();
+            document.getElementById('avatarUsuario').textContent = inicial;
+        }
+
+        async function atualizarPerfil() {
+            const telefone = document.getElementById('telefone').value;
+
+            try {
+                utils.showLoading();
+
+                await api.put('/usuarios/atualizar.php', { telefone });
+
+                // Atualizar localStorage
+                usuario.telefone = telefone;
+                localStorage.setItem('usuario', JSON.stringify(usuario));
+
+                utils.hideLoading();
+                utils.showAlert('Perfil atualizado com sucesso!');
+            } catch (error) {
+                utils.hideLoading();
+                utils.showAlert(error.message || 'Erro ao atualizar perfil', 'error');
+            }
+        }
+
+        function alterarSenha() {
+            document.getElementById('modalSenha').style.display = 'flex';
+        }
+
+        function fecharModalSenha() {
+            document.getElementById('modalSenha').style.display = 'none';
+            document.getElementById('formSenha').reset();
+        }
+
+        async function salvarSenha(event) {
+            event.preventDefault();
+
+            const senhaAtual = document.getElementById('senhaAtual').value;
+            const senhaNova = document.getElementById('senhaNova').value;
+            const senhaConfirmacao = document.getElementById('senhaConfirmacao').value;
+
+            // Validações
+            if (senhaNova.length < 6) {
+                utils.showAlert('A nova senha deve ter no mínimo 6 caracteres', 'error');
+                return;
+            }
+
+            if (senhaNova !== senhaConfirmacao) {
+                utils.showAlert('A nova senha e a confirmação não coincidem', 'error');
+                return;
+            }
+
+            if (senhaAtual === senhaNova) {
+                utils.showAlert('A nova senha deve ser diferente da senha atual', 'error');
+                return;
+            }
+
+            try {
+                utils.showLoading();
+
+                await api.put('/usuarios/alterar-senha.php', {
+                    senha_atual: senhaAtual,
+                    senha_nova: senhaNova,
+                    senha_confirmacao: senhaConfirmacao
+                });
+
+                utils.hideLoading();
+                utils.showAlert('Senha alterada com sucesso!', 'success');
+                fecharModalSenha();
+
+            } catch (error) {
+                utils.hideLoading();
+                utils.showAlert(error.message || 'Erro ao alterar senha', 'error');
+            }
+        }
+
+        // Fechar modal ao clicar fora
+        document.getElementById('modalSenha').addEventListener('click', function(e) {
+            if (e.target === this) {
+                fecharModalSenha();
+            }
+        });
+
+        async function carregarEstatisticas() {
+            try {
+                const pedidos = await api.get('/pedidos/listar.php');
+                const servicos = await api.get('/usuarios/assinaturas.php');
+
+                document.getElementById('totalPedidos').textContent = pedidos.data.paginacao.total_itens || 0;
+                document.getElementById('totalServicos').textContent = servicos.data.assinaturas?.length || 0;
+            } catch (error) {
+                console.error('Erro ao carregar estatísticas:', error);
+            }
+        }
+
+        carregarEstatisticas();
+    </script>
+</body>
+</html>

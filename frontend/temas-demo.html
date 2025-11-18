@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#4CAF50">
+    <title>Comparar Temas - Plataforma de Venda</title>
+    <link rel="manifest" href="/manifest.json">
+    <!-- O tema será carregado dinamicamente -->
+</head>
+<body>
+    <header class="header">
+        <div class="container header-content">
+            <a href="#" class="logo">PlataVenda</a>
+            <div style="font-weight: 600;">Demo de Temas</div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <div class="container">
+            <!-- Instruções -->
+            <div class="card">
+                <h2>🎨 Teste os 3 Temas Disponíveis</h2>
+                <p style="margin: 1rem 0;">
+                    Clique no botão <strong>🎨</strong> no canto superior direito para trocar entre os temas.
+                    Escolha o que você mais gosta!
+                </p>
+                <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 1rem;">
+                    <div style="flex: 1; min-width: 200px; padding: 1rem; background: rgba(234, 29, 44, 0.1); border-radius: 8px;">
+                        <strong>🔥 iFood Style</strong>
+                        <p style="font-size: 0.9rem; margin-top: 0.5rem; opacity: 0.8;">
+                            Cores vibrantes, design brasileiro moderno
+                        </p>
+                    </div>
+                    <div style="flex: 1; min-width: 200px; padding: 1rem; background: rgba(102, 126, 234, 0.1); border-radius: 8px;">
+                        <strong>💎 Glassmorphism</strong>
+                        <p style="font-size: 0.9rem; margin-top: 0.5rem; opacity: 0.8;">
+                            Efeitos de vidro com gradientes lindos
+                        </p>
+                    </div>
+                    <div style="flex: 1; min-width: 200px; padding: 1rem; background: rgba(59, 130, 246, 0.1); border-radius: 8px;">
+                        <strong>🌙 Dark Minimal</strong>
+                        <p style="font-size: 0.9rem; margin-top: 0.5rem; opacity: 0.8;">
+                            Elegante, clean e profissional
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Banner Rotativo -->
+            <div class="banner-slider" id="bannerSlider">
+                <div class="banner-slide active">
+                    <div style="text-align: center; z-index: 1;">
+                        <h3 style="font-size: 1.5rem; margin-bottom: 0.5rem;">Super Promoção!</h3>
+                        <p style="font-size: 1.25rem; font-weight: bold;">Pizza Grande R$ 35,90</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Produtos em Destaque -->
+            <div>
+                <h2>Produtos em Destaque</h2>
+                <div class="products-grid">
+                    <div class="product-grid-item">
+                        <img src="https://via.placeholder.com/300x200/FF6B6B/FFFFFF?text=Pizza+Margherita"
+                             alt="Pizza Margherita"
+                             class="product-grid-image">
+                        <div class="product-info">
+                            <div class="product-title">Pizza Margherita</div>
+                            <div class="product-price">R$ 35,90</div>
+                        </div>
+                    </div>
+
+                    <div class="product-grid-item">
+                        <img src="https://via.placeholder.com/300x200/4ECDC4/FFFFFF?text=Calabresa"
+                             alt="Pizza Calabresa"
+                             class="product-grid-image">
+                        <div class="product-info">
+                            <div class="product-title">Pizza Calabresa</div>
+                            <div class="product-price">R$ 38,90</div>
+                        </div>
+                    </div>
+
+                    <div class="product-grid-item">
+                        <img src="https://via.placeholder.com/300x200/95E1D3/FFFFFF?text=Portuguesa"
+                             alt="Pizza Portuguesa"
+                             class="product-grid-image">
+                        <div class="product-info">
+                            <div class="product-title">Pizza Portuguesa</div>
+                            <div class="product-price">R$ 42,90</div>
+                        </div>
+                    </div>
+
+                    <div class="product-grid-item">
+                        <img src="https://via.placeholder.com/300x200/F38181/FFFFFF?text=Quatro+Queijos"
+                             alt="Pizza Quatro Queijos"
+                             class="product-grid-image">
+                        <div class="product-info">
+                            <div class="product-title">Pizza Quatro Queijos</div>
+                            <div class="product-price">R$ 45,90</div>
+                        </div>
+                    </div>
+
+                    <div class="product-grid-item">
+                        <img src="https://via.placeholder.com/300x200/AA96DA/FFFFFF?text=Frango+Catupiry"
+                             alt="Pizza Frango Catupiry"
+                             class="product-grid-image">
+                        <div class="product-info">
+                            <div class="product-title">Pizza Frango Catupiry</div>
+                            <div class="product-price">R$ 40,90</div>
+                        </div>
+                    </div>
+
+                    <div class="product-grid-item">
+                        <img src="https://via.placeholder.com/300x200/FCBAD3/FFFFFF?text=Chocolate"
+                             alt="Pizza Chocolate"
+                             class="product-grid-image">
+                        <div class="product-info">
+                            <div class="product-title">Pizza Chocolate</div>
+                            <div class="product-price">R$ 32,90</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Exemplo de Card de Produto -->
+            <div>
+                <h2>Exemplo de Card</h2>
+                <div class="card product-card">
+                    <img src="https://via.placeholder.com/150x150/667eea/FFFFFF?text=Produto"
+                         alt="Produto"
+                         class="product-image">
+                    <div class="product-info">
+                        <div class="product-title">Nome do Produto</div>
+                        <p style="color: #666; font-size: 0.9rem; margin: 0.5rem 0;">
+                            Descrição detalhada do produto com informações importantes.
+                        </p>
+                        <div class="product-price">R$ 29,90</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Formulário de Exemplo -->
+            <div class="card">
+                <h2>Exemplo de Formulário</h2>
+                <form>
+                    <div class="form-group">
+                        <label class="form-label" for="nome">Nome Completo</label>
+                        <input type="text" id="nome" class="form-control" placeholder="Digite seu nome">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="email">Email</label>
+                        <input type="email" id="email" class="form-control" placeholder="seu@email.com">
+                    </div>
+
+                    <div style="display: flex; gap: 1rem;">
+                        <button type="button" class="btn btn-primary btn-block">Botão Primário</button>
+                        <button type="button" class="btn btn-secondary btn-block">Botão Secundário</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Alertas -->
+            <div>
+                <h2>Exemplo de Alertas</h2>
+                <div class="alert alert-success">
+                    ✅ Operação realizada com sucesso!
+                </div>
+                <div class="alert alert-error">
+                    ❌ Ocorreu um erro ao processar sua solicitação.
+                </div>
+            </div>
+
+            <!-- Informações Finais -->
+            <div class="card" style="text-align: center; padding: 2rem;">
+                <h3>Escolha seu tema favorito! 🎨</h3>
+                <p style="margin: 1rem 0;">
+                    O tema escolhido será salvo e aplicado em todas as páginas da plataforma.
+                </p>
+                <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-top: 1.5rem;">
+                    <a href="/index.html" class="btn btn-primary">Ver Tela de Login</a>
+                    <a href="/app/inicio.html" class="btn btn-secondary">Ir para Início</a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <nav class="bottom-nav">
+        <a href="/app/inicio.html" class="nav-item">
+            <span class="nav-icon">🏠</span>
+            <span>Início</span>
+        </a>
+        <a href="/app/busca.html" class="nav-item">
+            <span class="nav-icon">🔍</span>
+            <span>Busca</span>
+        </a>
+        <a href="/app/pedidos.html" class="nav-item">
+            <span class="nav-icon">📦</span>
+            <span>Pedidos</span>
+        </a>
+        <a href="/app/servicos.html" class="nav-item">
+            <span class="nav-icon">⚙️</span>
+            <span>Serviços</span>
+        </a>
+        <a href="/app/conta.html" class="nav-item active">
+            <span class="nav-icon">👤</span>
+            <span>Conta</span>
+        </a>
+    </nav>
+
+    <script src="/js/tema-switcher.js"></script>
+
+    <script>
+        // Banner rotativo simples
+        let currentBanner = 0;
+        const banners = [
+            { title: 'Super Promoção!', text: 'Pizza Grande R$ 35,90' },
+            { title: 'Combo Família', text: '2 Pizzas + Refri R$ 69,90' },
+            { title: 'Delivery Grátis', text: 'Acima de R$ 50,00' }
+        ];
+
+        setInterval(() => {
+            currentBanner = (currentBanner + 1) % banners.length;
+            const banner = banners[currentBanner];
+            document.querySelector('.banner-slide').innerHTML = `
+                <div style="text-align: center; z-index: 1;">
+                    <h3 style="font-size: 1.5rem; margin-bottom: 0.5rem;">${banner.title}</h3>
+                    <p style="font-size: 1.25rem; font-weight: bold;">${banner.text}</p>
+                </div>
+            `;
+        }, 4000);
+
+        // Log quando tema for alterado
+        document.addEventListener('tema-alterado', (e) => {
+            console.log('Tema alterado para:', e.detail.temaId);
+        });
+    </script>
+</body>
+</html>

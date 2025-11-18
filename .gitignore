@@ -1,0 +1,49 @@
+# Arquivos de configuração sensíveis
+backend/config/database.php
+backend/config/mercadopago.php
+backend/config/email.php
+Credenciais mercado pago.txt
+
+# Uploads de usuários
+backend/uploads/produtos/*
+backend/uploads/banners/*
+backend/uploads/usuarios/*
+!backend/uploads/produtos/.gitkeep
+!backend/uploads/banners/.gitkeep
+!backend/uploads/usuarios/.gitkeep
+
+# Logs
+backend/logs/*.log
+*.log
+
+# Node modules (se houver)
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Arquivos temporários
+*.tmp
+*.temp
+*.cache
+
+# APK builds
+*.apk
+*.aab
+*.zip
+*.rar
+
+# Backup
+*.bak
+*.backup

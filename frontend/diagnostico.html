@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diagnóstico - Plataforma de Venda</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+        .test {
+            background: #f5f5f5;
+            border-left: 4px solid #666;
+            padding: 1rem;
+            margin: 1rem 0;
+        }
+        .test.success {
+            background: #d4edda;
+            border-color: #28a745;
+        }
+        .test.error {
+            background: #f8d7da;
+            border-color: #dc3545;
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 0.5rem 0;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        pre {
+            background: #272822;
+            color: #f8f8f2;
+            padding: 1rem;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔍 Diagnóstico do Sistema</h1>
+    <p>Execute os testes abaixo para identificar problemas.</p>
+
+    <button onclick="testarTudo()">▶️ Executar Todos os Testes</button>
+
+    <div id="resultados"></div>
+
+    <script>
+        const API_BASE_URL = '../backend/api';
+
+        async function testarTudo() {
+            document.getElementById('resultados').innerHTML = '<p>Executando testes...</p>';
+
+            await teste1();
+            await teste2();
+            await teste3();
+            await teste4();
+        }
+
+        async function teste1() {
+            adicionarResultado('Teste 1: Verificando se API está acessível', 'pending');
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/test.php`);
+                const text = await response.text();
+
+                try {
+                    const data = JSON.parse(text);
+
+                    if (data.success) {
+                        atualizarResultado(0, 'success', `
+                            <strong>✅ API Funcionando!</strong><br>
+                            PHP Version: ${data.php_version}<br>
+                            Timestamp: ${data.timestamp}
+                        `);
+                    } else {
+                        atualizarResultado(0, 'error', `
+                            <strong>❌ API retornou erro</strong><br>
+                            ${JSON.stringify(data, null, 2)}
+                        `);
+                    }
+                } catch (e) {
+                    atualizarResultado(0, 'error', `
+                        <strong>❌ Resposta não é JSON</strong><br>
+                        <pre>${text}</pre>
+                    `);
+                }
+            } catch (error) {
+                atualizarResultado(0, 'error', `
+                    <strong>❌ Erro ao conectar com API</strong><br>
+                    ${error.message}<br>
+                    <small>Verifique se os arquivos foram enviados corretamente</small>
+                `);
+            }
+        }
+
+        async function teste2() {
+            adicionarResultado('Teste 2: Verificando conexão com banco de dados', 'pending');
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/test-db.php`);
+                const text = await response.text();
+
+                try {
+                    const data = JSON.parse(text);
+
+                    if (data.success) {
+                        atualizarResultado(1, 'success', `
+                            <strong>✅ Banco de Dados Conectado!</strong><br>
+                            Total de usuários: ${data.total_usuarios}
+                        `);
+                    } else {
+                        atualizarResultado(1, 'error', `
+                            <strong>❌ Erro no banco de dados</strong><br>
+                            ${data.message}<br>
+                            <small>Verifique as credenciais em backend/config/database.php</small>
+                        `);
+                    }
+                } catch (e) {
+                    atualizarResultado(1, 'error', `
+                        <strong>❌ Resposta não é JSON</strong><br>
+                        <pre>${text}</pre>
+                    `);
+                }
+            } catch (error) {
+                atualizarResultado(1, 'error', `
+                    <strong>❌ Erro ao testar banco</strong><br>
+                    ${error.message}
+                `);
+            }
+        }
+
+        async function teste3() {
+            adicionarResultado('Teste 3: Testando endpoint de cadastro', 'pending');
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/auth/cadastro.php`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        nome: 'Teste Diagnóstico',
+                        email: 'teste' + Date.now() + '@diagnostico.com',
+                        senha: 'teste123'
+                    })
+                });
+
+                const text = await response.text();
+
+                try {
+                    const data = JSON.parse(text);
+
+                    if (data.success) {
+                        atualizarResultado(2, 'success', `
+                            <strong>✅ Endpoint de cadastro funcionando!</strong><br>
+                            Token recebido: ${data.data.token.substring(0, 20)}...
+                        `);
+                    } else {
+                        atualizarResultado(2, 'error', `
+                            <strong>⚠️ Endpoint respondeu, mas com erro</strong><br>
+                            ${data.message}<br>
+                            <pre>${JSON.stringify(data, null, 2)}</pre>
+                        `);
+                    }
+                } catch (e) {
+                    atualizarResultado(2, 'error', `
+                        <strong>❌ Resposta não é JSON</strong><br>
+                        HTTP Status: ${response.status}<br>
+                        <pre>${text}</pre>
+                    `);
+                }
+            } catch (error) {
+                atualizarResultado(2, 'error', `
+                    <strong>❌ Erro ao chamar endpoint</strong><br>
+                    ${error.message}
+                `);
+            }
+        }
+
+        async function teste4() {
+            adicionarResultado('Teste 4: Testando endpoint de login', 'pending');
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/auth/login.php`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        email: 'admin@plataforma.com',
+                        senha: 'admin123'
+                    })
+                });
+
+                const text = await response.text();
+
+                try {
+                    const data = JSON.parse(text);
+
+                    if (data.success) {
+                        atualizarResultado(3, 'success', `
+                            <strong>✅ Login funcionando!</strong><br>
+                            Usuário: ${data.data.usuario.nome}<br>
+                            Tipo: ${data.data.usuario.tipo}<br>
+                            Token recebido: ${data.data.token.substring(0, 20)}...
+                        `);
+                    } else {
+                        atualizarResultado(3, 'error', `
+                            <strong>⚠️ Credenciais do admin podem estar incorretas</strong><br>
+                            ${data.message}<br>
+                            <small>Verifique se o schema.sql foi importado corretamente</small>
+                        `);
+                    }
+                } catch (e) {
+                    atualizarResultado(3, 'error', `
+                        <strong>❌ Resposta não é JSON</strong><br>
+                        HTTP Status: ${response.status}<br>
+                        <pre>${text}</pre>
+                    `);
+                }
+            } catch (error) {
+                atualizarResultado(3, 'error', `
+                    <strong>❌ Erro ao chamar endpoint</strong><br>
+                    ${error.message}
+                `);
+            }
+        }
+
+        function adicionarResultado(titulo, status) {
+            const div = document.createElement('div');
+            div.className = `test ${status}`;
+            div.innerHTML = `<h3>${titulo}</h3><p>Aguardando...</p>`;
+            document.getElementById('resultados').appendChild(div);
+        }
+
+        function atualizarResultado(index, status, conteudo) {
+            const divs = document.querySelectorAll('.test');
+            if (divs[index]) {
+                divs[index].className = `test ${status}`;
+                divs[index].innerHTML = conteudo;
+            }
+        }
+    </script>
+</body>
+</html>

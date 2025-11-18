@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#4CAF50">
+    <title>Clientes - Admin</title>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="stylesheet" href="/css/icons.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.7);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            overflow-y: auto;
+            padding: 2rem 0;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            padding: 2rem;
+            border-radius: 12px;
+            max-width: 900px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid rgba(59, 130, 246, 0.2);
+        }
+
+        .modal-header h3 {
+            color: var(--text-primary);
+        }
+
+        .btn-close {
+            background: none;
+            border: none;
+            font-size: 2rem;
+            cursor: pointer;
+            color: var(--text-secondary);
+        }
+
+        .btn-close:hover {
+            color: var(--text-primary);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--bg-secondary);
+            border: 1px solid rgba(59, 130, 246, 0.1);
+            padding: 1.25rem;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+
+        .historico-section {
+            margin-bottom: 2rem;
+        }
+
+        .historico-item {
+            background: var(--bg-secondary);
+            border: 1px solid rgba(59, 130, 246, 0.1);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .historico-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-pendente { background: #FFF3CD; color: #856404; }
+        .status-confirmado { background: #D1ECF1; color: #0C5460; }
+        .status-entregue { background: #D4EDDA; color: #155724; }
+        .status-cancelado { background: #F8D7DA; color: #721C24; }
+        .status-ativa { background: #D4EDDA; color: #155724; }
+        .status-cancelada { background: #F8D7DA; color: #721C24; }
+        .status-suspensa { background: #FFF3CD; color: #856404; }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="container header-content">
+            <a href="/admin/dashboard.html" class="logo">← Dashboard</a>
+            <h2>Clientes</h2>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <div class="container">
+            <div id="listaClientes">
+                <!-- Clientes serão inseridos aqui -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal Editar Cliente -->
+    <div id="modalEditar" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Editar Cliente</h3>
+                <button onclick="fecharModalEditar()" class="btn-close">×</button>
+            </div>
+
+            <form id="formEditarCliente" onsubmit="salvarCliente(event)">
+                <input type="hidden" id="clienteId">
+
+                <div class="form-group">
+                    <label class="form-label" for="clienteNome">Nome Completo</label>
+                    <input type="text" id="clienteNome" class="form-control" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="clienteEmail">E-mail</label>
+                    <input type="email" id="clienteEmail" class="form-control" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="clienteTelefone">Telefone</label>
+                    <input type="tel" id="clienteTelefone" class="form-control" placeholder="(00) 00000-0000">
+                </div>
+
+                <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                    <button type="submit" class="btn btn-primary" style="flex: 1;">
+                        <i class="fa-solid fa-save"></i> Salvar Alterações
+                    </button>
+                    <button type="button" onclick="fecharModalEditar()" class="btn btn-secondary">
+                        <i class="fa-solid fa-times"></i> Cancelar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Histórico -->
+    <div id="modalHistorico" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitulo">Histórico do Cliente</h3>
+                <button onclick="fecharModal()" class="btn-close">×</button>
+            </div>
+
+            <div id="modalBody">
+                <!-- Conteúdo será inserido aqui -->
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/app.js"></script>
+    <script src="/js/config.js"></script>
+    <script>
+        checkAuth();
+
+        const usuario = getUsuario();
+        if (!usuario || usuario.tipo !== 'admin') {
+            window.location.href = '/app/inicio.html';
+        }
+
+        async function carregarClientes() {
+            try {
+                utils.showLoading();
+
+                const response = await api.get('/admin/clientes.php');
+                renderClientes(response.data.clientes || []);
+
+                utils.hideLoading();
+            } catch (error) {
+                utils.hideLoading();
+                utils.showAlert('Erro ao carregar clientes', 'error');
+            }
+        }
+
+        function renderClientes(clientes) {
+            const container = document.getElementById('listaClientes');
+
+            if (clientes.length === 0) {
+                container.innerHTML = '<p class="text-center" style="color: #666; padding: 2rem;">Nenhum cliente cadastrado</p>';
+                return;
+            }
+
+            container.innerHTML = clientes.map(cliente => `
+                <div class="card">
+                    <div style="display: flex; justify-content: space-between; align-items: start;">
+                        <div style="flex: 1;">
+                            <h3>${cliente.nome}</h3>
+                            <p style="color: var(--text-secondary);">${cliente.email}</p>
+                            ${cliente.telefone ? `<p style="color: var(--text-secondary);">${cliente.telefone}</p>` : ''}
+                            <p style="font-size: 0.85rem; color: var(--text-tertiary);">Cadastrado em: ${utils.formatDate(cliente.criado_em)}</p>
+                        </div>
+                        <div style="display: flex; gap: 0.5rem;">
+                            <button onclick="editarCliente(${cliente.id})" class="btn btn-primary">
+                                <i class="fa-solid fa-edit"></i> Editar
+                            </button>
+                            <button onclick="verHistorico(${cliente.id})" class="btn btn-secondary">
+                                <i class="fa-solid fa-history"></i> Histórico
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function verHistorico(clienteId) {
+            try {
+                utils.showLoading();
+
+                const response = await api.get(`/admin/historico-cliente.php?cliente_id=${clienteId}`);
+                const { cliente, estatisticas, pedidos, assinaturas } = response.data;
+
+                utils.hideLoading();
+
+                // Atualizar título do modal
+                document.getElementById('modalTitulo').textContent = `Histórico: ${cliente.nome}`;
+
+                // Renderizar conteúdo
+                document.getElementById('modalBody').innerHTML = `
+                    <div style="margin-bottom: 1.5rem;">
+                        <p><strong>Email:</strong> ${cliente.email}</p>
+                        ${cliente.telefone ? `<p><strong>Telefone:</strong> ${cliente.telefone}</p>` : ''}
+                        <p><strong>Cliente desde:</strong> ${utils.formatDate(cliente.criado_em)}</p>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-label">Total Gasto</div>
+                            <div class="stat-value" style="color: #28a745;">${utils.formatCurrency(estatisticas.total_gasto)}</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Total de Pedidos</div>
+                            <div class="stat-value">${estatisticas.total_pedidos}</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Assinaturas Ativas</div>
+                            <div class="stat-value" style="color: #17a2b8;">${estatisticas.assinaturas_ativas}</div>
+                        </div>
+                    </div>
+
+                    ${pedidos.length > 0 ? `
+                        <div class="historico-section">
+                            <h4 style="margin-bottom: 1rem;">Pedidos (${pedidos.length})</h4>
+                            ${pedidos.map(pedido => `
+                                <div class="historico-item">
+                                    <div class="historico-item-header">
+                                        <div>
+                                            <strong>Pedido #${pedido.id}</strong> - ${pedido.produto_nome || 'Produto'}
+                                        </div>
+                                        <span class="status-badge status-${pedido.status}">${getStatusLabel(pedido.status)}</span>
+                                    </div>
+                                    <div style="display: flex; justify-content: space-between; font-size: 0.875rem; color: #666;">
+                                        <span>${utils.formatDate(pedido.criado_em)}</span>
+                                        <span style="font-weight: 700; color: #28a745;">${utils.formatCurrency(pedido.valor_total)}</span>
+                                    </div>
+                                    <div style="font-size: 0.875rem; color: #666; margin-top: 0.25rem;">
+                                        <strong>Quantidade:</strong> ${pedido.quantidade} |
+                                        <strong>Pagamento:</strong> ${getMetodoPagamentoLabel(pedido.metodo_pagamento)}
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : '<p style="color: #666; text-align: center; padding: 1rem;">Nenhum pedido encontrado</p>'}
+
+                    ${assinaturas.length > 0 ? `
+                        <div class="historico-section">
+                            <h4 style="margin-bottom: 1rem;">Assinaturas (${assinaturas.length})</h4>
+                            ${assinaturas.map(assinatura => `
+                                <div class="historico-item">
+                                    <div class="historico-item-header">
+                                        <div>
+                                            <strong>${assinatura.servico_nome || 'Serviço'}</strong>
+                                        </div>
+                                        <span class="status-badge status-${assinatura.status}">${getStatusLabelAssinatura(assinatura.status)}</span>
+                                    </div>
+                                    <div style="display: flex; justify-content: space-between; font-size: 0.875rem; color: #666;">
+                                        <span>Início: ${utils.formatDate(assinatura.data_inicio)}</span>
+                                        <span style="font-weight: 700; color: #17a2b8;">${utils.formatCurrency(assinatura.valor)}/mês</span>
+                                    </div>
+                                    ${assinatura.data_renovacao ? `
+                                        <div style="font-size: 0.875rem; color: #666; margin-top: 0.25rem;">
+                                            <strong>Renovação:</strong> ${utils.formatDate(assinatura.data_renovacao)}
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : ''}
+                `;
+
+                // Abrir modal
+                document.getElementById('modalHistorico').classList.add('active');
+
+            } catch (error) {
+                utils.hideLoading();
+                utils.showAlert('Erro ao carregar histórico: ' + (error.message || 'Erro desconhecido'), 'error');
+            }
+        }
+
+        function getStatusLabel(status) {
+            const labels = {
+                'pendente': 'Pendente',
+                'confirmado': 'Confirmado',
+                'entregue': 'Entregue',
+                'cancelado': 'Cancelado'
+            };
+            return labels[status] || status;
+        }
+
+        function getStatusLabelAssinatura(status) {
+            const labels = {
+                'ativa': 'Ativa',
+                'cancelada': 'Cancelada',
+                'suspensa': 'Suspensa'
+            };
+            return labels[status] || status;
+        }
+
+        function getMetodoPagamentoLabel(metodo) {
+            const labels = {
+                'pix': 'PIX',
+                'credito': 'Cartão de Crédito',
+                'debito': 'Cartão de Débito',
+                'boleto': 'Boleto'
+            };
+            return labels[metodo] || metodo || 'N/A';
+        }
+
+        function fecharModal() {
+            document.getElementById('modalHistorico').classList.remove('active');
+        }
+
+        // Fechar modal ao clicar fora
+        document.getElementById('modalHistorico').addEventListener('click', function(e) {
+            if (e.target === this) {
+                fecharModal();
+            }
+        });
+
+        // Funções de Edição de Cliente
+        async function editarCliente(clienteId) {
+            try {
+                utils.showLoading();
+
+                const response = await api.get(`/admin/clientes.php?id=${clienteId}`);
+                const cliente = response.data.cliente;
+
+                // Preencher formulário
+                document.getElementById('clienteId').value = cliente.id;
+                document.getElementById('clienteNome').value = cliente.nome || '';
+                document.getElementById('clienteEmail').value = cliente.email || '';
+                document.getElementById('clienteTelefone').value = cliente.telefone || '';
+
+                // Abrir modal
+                document.getElementById('modalEditar').classList.add('active');
+
+                utils.hideLoading();
+            } catch (error) {
+                utils.hideLoading();
+                utils.showAlert('Erro ao carregar dados do cliente: ' + (error.message || 'Erro desconhecido'), 'error');
+            }
+        }
+
+        async function salvarCliente(event) {
+            event.preventDefault();
+
+            const clienteId = document.getElementById('clienteId').value;
+            const dados = {
+                nome: document.getElementById('clienteNome').value,
+                email: document.getElementById('clienteEmail').value,
+                telefone: document.getElementById('clienteTelefone').value
+            };
+
+            try {
+                utils.showLoading();
+
+                await api.put(`/admin/clientes.php`, {
+                    id: clienteId,
+                    ...dados
+                });
+
+                utils.hideLoading();
+                utils.showAlert('Cliente atualizado com sucesso!', 'success');
+
+                // Fechar modal e recarregar lista
+                fecharModalEditar();
+                carregarClientes();
+
+            } catch (error) {
+                utils.hideLoading();
+                utils.showAlert('Erro ao salvar cliente: ' + (error.message || 'Erro desconhecido'), 'error');
+            }
+        }
+
+        function fecharModalEditar() {
+            document.getElementById('modalEditar').classList.remove('active');
+            document.getElementById('formEditarCliente').reset();
+        }
+
+        // Fechar modal de edição ao clicar fora
+        document.getElementById('modalEditar').addEventListener('click', function(e) {
+            if (e.target === this) {
+                fecharModalEditar();
+            }
+        });
+
+        carregarClientes();
+    </script>
+</body>
+</html>

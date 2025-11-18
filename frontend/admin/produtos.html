@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#4CAF50">
+    <title>Produtos - Admin</title>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="stylesheet" href="/css/icons.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .produtos-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .produto-card {
+            display: grid;
+            grid-template-columns: 100px 1fr auto;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .produto-imagem {
+            width: 100px;
+            height: 100px;
+            border-radius: 8px;
+            object-fit: cover;
+            background: #f0f0f0;
+        }
+
+        .produto-info h3 {
+            margin: 0 0 0.5rem 0;
+        }
+
+        .produto-preco {
+            font-size: 1.25rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .produto-badges {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge-destaque {
+            background: #ffc107;
+            color: #000;
+        }
+
+        .badge-inativo {
+            background: #dc3545;
+            color: white;
+        }
+
+        .badge-estoque {
+            background: #17a2b8;
+            color: white;
+        }
+
+        .produto-acoes {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.7);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            padding: 2rem;
+            border-radius: 12px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid rgba(59, 130, 246, 0.2);
+        }
+
+        .modal-header h3 {
+            color: var(--text-primary);
+        }
+
+        .btn-close {
+            background: none;
+            border: none;
+            font-size: 2rem;
+            cursor: pointer;
+            color: var(--text-secondary);
+        }
+
+        .btn-close:hover {
+            color: var(--text-primary);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .checkbox-group {
+            display: flex;
+            gap: 1.5rem;
+            margin-top: 1rem;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+        }
+
+        .upload-area {
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            padding: 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .upload-area:hover {
+            border-color: var(--primary-color);
+            background: #f9f9f9;
+        }
+
+        .upload-area.dragging {
+            border-color: var(--primary-color);
+            background: #f0f7f0;
+        }
+
+        .image-preview {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: 8px;
+            margin-top: 1rem;
+            display: none;
+        }
+
+        .image-preview.active {
+            display: block;
+        }
+
+        .upload-progress {
+            display: none;
+            margin-top: 1rem;
+        }
+
+        .upload-progress.active {
+            display: block;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #f0f0f0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--primary-color);
+            transition: width 0.3s;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="container header-content">
+            <a href="/admin/dashboard.html" class="logo">← Dashboard</a>
+            <h2>Produtos</h2>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <div class="container">
+            <div class="produtos-header">
+                <h3>Gerenciar Produtos</h3>
+                <button onclick="abrirModalProduto()" class="btn btn-primary">
+                    <i class="fa-solid fa-plus"></i> Novo Produto
+                </button>
+            </div>
+
+            <div id="listaProdutos">
+                <!-- Produtos serão inseridos aqui -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal Produto -->
+    <div id="modalProduto" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitulo">Novo Produto</h3>
+                <button onclick="fecharModalProduto()" class="btn-close">×</button>
+            </div>
+
+            <form id="formProduto" onsubmit="salvarProduto(event)">
+                <input type="hidden" id="produtoId">
+
+                <div class="form-group">
+                    <label class="form-label">Nome do Produto *</label>
+                    <input type="text" id="produtoNome" class="form-control" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Descrição</label>
+                    <textarea id="produtoDescricao" class="form-control" rows="3"></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Preço *</label>
+                        <input type="number" id="produtoPreco" class="form-control" step="0.01" min="0" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Estoque</label>
+                        <input type="number" id="produtoEstoque" class="form-control" min="0" value="0">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Imagem do Produto</label>
+
+                    <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+                        <i class="fa-solid fa-cloud-upload" style="font-size: 3rem; color: #ddd;"></i>
+                        <p style="margin: 1rem 0 0 0; color: #666;">
+                            Clique ou arraste uma imagem aqui<br>
+                            <span style="font-size: 0.875rem;">Formatos: JPG, PNG, GIF, WebP (máx. 5MB)</span>
+                        </p>
+                    </div>
+
+                    <input type="file" id="fileInput" accept="image/*" style="display: none;" onchange="previewImagem(event)">
+
+                    <img id="imagePreview" class="image-preview" alt="Preview">
+
+                    <div id="uploadProgress" class="upload-progress">
+                        <div class="progress-bar">
+                            <div id="progressFill" class="progress-fill" style="width: 0%;"></div>
+                        </div>
+                        <p style="text-align: center; margin-top: 0.5rem; font-size: 0.875rem;" id="progressText">0%</p>
+                    </div>
+
+                    <div style="margin-top: 1rem;">
+                        <label class="form-label">Ou insira URL da imagem:</label>
+                        <input type="text" id="produtoImagem" class="form-control" placeholder="https://... ou /uploads/imagens/...">
+                    </div>
+                </div>
+
+                <div class="checkbox-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="produtoDestaque">
+                        <span>Produto em Destaque</span>
+                    </label>
+
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="produtoBanner">
+                        <span>Exibir no Banner</span>
+                    </label>
+
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="produtoVirtual" onchange="toggleArquivoVirtual()">
+                        <span>Produto Virtual (Download Digital)</span>
+                    </label>
+
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="produtoAtivo" checked>
+                        <span>Produto Ativo</span>
+                    </label>
+                </div>
+
+                <div id="arquivoVirtualArea" class="form-group" style="display: none; margin-top: 1.5rem; padding: 1rem; background: #f8f9fa; border-radius: 8px;">
+                    <label class="form-label">
+                        <i class="fa-solid fa-file-arrow-down"></i> Arquivo Digital
+                    </label>
+
+                    <div id="arquivoAtualInfo" style="display: none; margin-bottom: 1rem; padding: 1rem; background: white; border-radius: 6px;">
+                        <div style="display: flex; align-items: center; gap: 1rem;">
+                            <i class="fa-solid fa-file-circle-check" style="font-size: 2rem; color: #28a745;"></i>
+                            <div style="flex: 1;">
+                                <strong id="arquivoNome">arquivo.zip</strong>
+                                <p style="margin: 0.25rem 0 0 0; font-size: 0.875rem; color: #666;" id="arquivoTamanho">2.5 MB</p>
+                            </div>
+                            <button type="button" onclick="removerArquivo()" class="btn btn-danger btn-sm">
+                                <i class="fa-solid fa-trash"></i> Remover
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="uploadArquivoArea" onclick="document.getElementById('fileInputArquivo').click()" style="border: 2px dashed #ddd; padding: 2rem; text-align: center; border-radius: 8px; cursor: pointer; background: white;">
+                        <i class="fa-solid fa-cloud-upload" style="font-size: 3rem; color: #ddd;"></i>
+                        <p style="margin: 1rem 0 0 0; color: #666;">
+                            Clique para selecionar o arquivo digital<br>
+                            <span style="font-size: 0.875rem;">Qualquer formato (máx. 100MB)</span>
+                        </p>
+                    </div>
+
+                    <input type="file" id="fileInputArquivo" style="display: none;" onchange="uploadArquivoVirtual(event)">
+
+                    <div id="uploadProgressArquivo" class="upload-progress" style="margin-top: 1rem;">
+                        <div class="progress-bar">
+                            <div id="progressFillArquivo" class="progress-fill" style="width: 0%;"></div>
+                        </div>
+                        <p style="text-align: center; margin-top: 0.5rem; font-size: 0.875rem;" id="progressTextArquivo">0%</p>
+                    </div>
+
+                    <input type="hidden" id="produtoArquivo">
+                    <input type="hidden" id="produtoArquivoTamanho">
+                    <input type="hidden" id="produtoArquivoNomeOriginal">
+                </div>
+
+                <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                    <button type="submit" class="btn btn-primary" style="flex: 1;">
+                        <i class="fa-solid fa-save"></i> Salvar
+                    </button>
+                    <button type="button" onclick="fecharModalProduto()" class="btn btn-secondary">
+                        Cancelar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/app.js"></script>
+    <script src="/js/config.js"></script>
+    <script>
+        checkAuth();
+
+        const usuario = getUsuario();
+        if (!usuario || usuario.tipo !== 'admin') {
+            window.location.href = '/app/inicio.html';
+        }
+
+        let produtoEditando = null;
+        let imagemUploadUrl = null;
+
+        async function carregarProdutos() {
+            try {
+                utils.showLoading();
+
+                const response = await api.get('/produtos/listar.php');
+                renderProdutos(response.data.produtos || []);
+
+                utils.hideLoading();
+            } catch (error) {
+                utils.hideLoading();
+                utils.showAlert('Erro ao carregar produtos', 'error');
+            }
+        }
+
+        function renderProdutos(produtos) {
+            const container = document.getElementById('listaProdutos');
+
+            if (produtos.length === 0) {
+                container.innerHTML = '<p class="text-center" style="color: #666; padding: 2rem;">Nenhum produto cadastrado</p>';
+                return;
+            }
+
+            container.innerHTML = produtos.map(produto => `
+                <div class="card">
+                    <div class="produto-card">
+                        <img src="${produto.imagem || 'data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27200%27 height=%27200%27%3E%3Crect fill=%27%23e0e0e0%27 width=%27200%27 height=%27200%27/%3E%3Ctext fill=%27%23999%27 x=%2750%25%27 y=%2750%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-family=%27sans-serif%27 font-size=%2720%27%3ESem Imagem%3C/text%3E%3C/svg%3E'}"
+                             alt="${produto.nome}"
+                             class="produto-imagem"
+                             onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27200%27 height=%27200%27%3E%3Crect fill=%27%23e0e0e0%27 width=%27200%27 height=%27200%27/%3E%3Ctext fill=%27%23999%27 x=%2750%25%27 y=%2750%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-family=%27sans-serif%27 font-size=%2720%27%3ESem Imagem%3C/text%3E%3C/svg%3E'">
+
+                        <div class="produto-info">
+                            <h3>${produto.nome}</h3>
+                            <p style="color: #666; margin: 0.5rem 0;">${produto.descricao || 'Sem descrição'}</p>
+                            <div class="produto-preco">${utils.formatCurrency(produto.preco)}</div>
+                            <div class="produto-badges">
+                                ${produto.destaque == 1 ? '<span class="badge badge-destaque">Destaque</span>' : ''}
+                                ${produto.banner == 1 ? '<span class="badge" style="background: #9333ea;">Banner</span>' : ''}
+                                ${produto.virtual == 1 ? '<span class="badge" style="background: #0891b2;"><i class="fa-solid fa-download"></i> Virtual</span>' : ''}
+                                ${produto.ativo == 0 ? '<span class="badge badge-inativo">Inativo</span>' : ''}
+                                ${produto.virtual == 0 ? '<span class="badge badge-estoque">Estoque: ' + produto.estoque + '</span>' : ''}
+                            </div>
+                        </div>
+
+                        <div class="produto-acoes">
+                            <button onclick="editarProduto(${produto.id})" class="btn btn-secondary">
+                                <i class="fa-solid fa-edit"></i> Editar
+                            </button>
+                            <button onclick="deletarProduto(${produto.id}, '${produto.nome}')" class="btn" style="background: #dc3545; color: white;">
+                                <i class="fa-solid fa-trash"></i> Deletar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function abrirModalProduto() {
+            produtoEditando = null;
+            document.getElementById('modalTitulo').textContent = 'Novo Produto';
+            document.getElementById('formProduto').reset();
+            document.getElementById('produtoId').value = '';
+            document.getElementById('produtoAtivo').checked = true;
+            document.getElementById('modalProduto').classList.add('active');
+        }
+
+        function fecharModalProduto() {
+            document.getElementById('modalProduto').classList.remove('active');
+            produtoEditando = null;
+        }
+
+        async function editarProduto(id) {
+            try {
+                utils.showLoading();
+
+                const response = await api.get(`/produtos/detalhes.php?id=${id}`);
+                const produto = response.data.produto;
+
+                produtoEditando = produto;
+
+                document.getElementById('modalTitulo').textContent = 'Editar Produto';
+                document.getElementById('produtoId').value = produto.id;
+                document.getElementById('produtoNome').value = produto.nome;
+                document.getElementById('produtoDescricao').value = produto.descricao || '';
+                document.getElementById('produtoPreco').value = produto.preco;
+                document.getElementById('produtoEstoque').value = produto.estoque;
+                document.getElementById('produtoImagem').value = produto.imagem || '';
+                document.getElementById('produtoDestaque').checked = produto.destaque == 1;
+                document.getElementById('produtoBanner').checked = produto.banner == 1;
+                document.getElementById('produtoAtivo').checked = produto.ativo == 1;
+
+                // Campos de produto virtual
+                document.getElementById('produtoVirtual').checked = produto.virtual == 1;
+                document.getElementById('produtoArquivo').value = produto.arquivo || '';
+                document.getElementById('produtoArquivoTamanho').value = produto.arquivo_tamanho || '';
+                document.getElementById('produtoArquivoNomeOriginal').value = produto.arquivo_nome_original || '';
+
+                // Mostrar área de arquivo virtual se for produto virtual
+                if (produto.virtual == 1) {
+                    document.getElementById('arquivoVirtualArea').style.display = 'block';
+
+                    // Se já tem arquivo, mostrar informações
+                    if (produto.arquivo && produto.arquivo_nome_original) {
+                        mostrarInfoArquivo(produto.arquivo_nome_original, produto.arquivo_tamanho);
+                    }
+                } else {
+                    document.getElementById('arquivoVirtualArea').style.display = 'none';
+                }
+
+                // Mostrar preview da imagem existente
+                if (produto.imagem) {
+                    const preview = document.getElementById('imagePreview');
+                    preview.src = produto.imagem;
+                    preview.classList.add('active');
+                    imagemUploadUrl = produto.imagem;
+                }
+
+                document.getElementById('modalProduto').classList.add('active');
+
+                utils.hideLoading();
+            } catch (error) {
+                utils.hideLoading();
+                utils.showAlert('Erro ao carregar produto', 'error');
+            }
+        }
+
+        async function salvarProduto(event) {
+            event.preventDefault();
+
+            const imagemValue = imagemUploadUrl || document.getElementById('produtoImagem').value || null;
+
+            // Debug - verificar valor da imagem
+            console.log('Salvando produto - imagemUploadUrl:', imagemUploadUrl);
+            console.log('Salvando produto - campo URL manual:', document.getElementById('produtoImagem').value);
+            console.log('Salvando produto - imagem final:', imagemValue);
+
+            const dados = {
+                nome: document.getElementById('produtoNome').value,
+                descricao: document.getElementById('produtoDescricao').value,
+                preco: parseFloat(document.getElementById('produtoPreco').value),
+                estoque: parseInt(document.getElementById('produtoEstoque').value),
+                imagem: imagemValue,
+                destaque: document.getElementById('produtoDestaque').checked,
+                banner: document.getElementById('produtoBanner').checked,
+                ativo: document.getElementById('produtoAtivo').checked,
+                virtual: document.getElementById('produtoVirtual').checked,
+                arquivo: document.getElementById('produtoArquivo').value || null,
+                arquivo_tamanho: document.getElementById('produtoArquivoTamanho').value ? parseInt(document.getElementById('produtoArquivoTamanho').value) : null,
+                arquivo_nome_original: document.getElementById('produtoArquivoNomeOriginal').value || null
+            };
+
+            const isEdicao = !!document.getElementById('produtoId').value;
+            if (isEdicao) {
+                dados.id = parseInt(document.getElementById('produtoId').value);
+            }
+
+            try {
+                utils.showLoading();
+
+                const endpoint = isEdicao ? '/produtos/editar.php' : '/produtos/criar.php';
+                const response = await api.post(endpoint, dados);
+
+                utils.hideLoading();
+                utils.showAlert(response.message || `Produto ${isEdicao ? 'atualizado' : 'criado'} com sucesso!`, 'success');
+
+                fecharModalProduto();
+                carregarProdutos();
+
+            } catch (error) {
+                utils.hideLoading();
+                utils.showAlert(error.message || `Erro ao ${isEdicao ? 'atualizar' : 'criar'} produto`, 'error');
+            }
+        }
+
+        async function deletarProduto(id, nome) {
+            if (!confirm(`Tem certeza que deseja deletar o produto "${nome}"?\n\nSe houver pedidos vinculados, o produto será apenas desativado.`)) {
+                return;
+            }
+
+            try {
+                utils.showLoading();
+
+                const response = await api.delete(`/produtos/deletar.php?id=${id}`);
+
+                utils.hideLoading();
+                utils.showAlert(response.message || 'Produto removido com sucesso!', 'success');
+
+                carregarProdutos();
+
+            } catch (error) {
+                utils.hideLoading();
+                utils.showAlert(error.message || 'Erro ao deletar produto', 'error');
+            }
+        }
+
+        // Upload de Imagem
+        function previewImagem(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            // Validar tipo
+            if (!file.type.startsWith('image/')) {
+                utils.showAlert('Selecione apenas arquivos de imagem', 'error');
+                return;
+            }
+
+            // Validar tamanho (5MB)
+            if (file.size > 5 * 1024 * 1024) {
+                utils.showAlert('Imagem muito grande. Tamanho máximo: 5MB', 'error');
+                return;
+            }
+
+            // Preview da imagem
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const preview = document.getElementById('imagePreview');
+                preview.src = e.target.result;
+                preview.classList.add('active');
+            };
+            reader.readAsDataURL(file);
+
+            // Fazer upload automaticamente
+            fazerUploadImagem(file);
+        }
+
+        async function fazerUploadImagem(file) {
+            const formData = new FormData();
+            formData.append('imagem', file);
+
+            const progress = document.getElementById('uploadProgress');
+            const progressFill = document.getElementById('progressFill');
+            const progressText = document.getElementById('progressText');
+
+            progress.classList.add('active');
+
+            console.log('Iniciando upload...', {
+                fileName: file.name,
+                fileSize: file.size,
+                fileType: file.type,
+                API_BASE_URL: API_BASE_URL
+            });
+
+            try {
+                const xhr = new XMLHttpRequest();
+
+                // Atualizar progresso
+                xhr.upload.addEventListener('progress', function(e) {
+                    console.log('Upload progress:', e.loaded, '/', e.total);
+                    if (e.lengthComputable) {
+                        const percentComplete = Math.round((e.loaded / e.total) * 100);
+                        progressFill.style.width = percentComplete + '%';
+                        progressText.textContent = percentComplete + '%';
+                    }
+                });
+
+                xhr.upload.addEventListener('loadstart', function() {
+                    console.log('Upload started');
+                });
+
+                // Quando completar
+                xhr.addEventListener('load', function() {
+                    console.log('Upload complete. Status:', xhr.status);
+                    console.log('Response:', xhr.responseText);
+
+                    // Aceitar 200 ou 201 como sucesso
+                    if (xhr.status === 200 || xhr.status === 201) {
+                        const response = JSON.parse(xhr.responseText);
+
+                        // Verificar se a resposta tem sucesso
+                        if (response.success && response.data && response.data.url) {
+                            imagemUploadUrl = response.data.url;
+                            document.getElementById('produtoImagem').value = imagemUploadUrl;
+
+                            console.log('Upload SUCCESS! URL:', imagemUploadUrl);
+
+                            setTimeout(() => {
+                                progress.classList.remove('active');
+                                progressFill.style.width = '0%';
+                                progressText.textContent = '0%';
+                            }, 1000);
+
+                            utils.showAlert('Imagem enviada com sucesso!', 'success');
+                        } else {
+                            console.error('Response sem URL:', response);
+                            progress.classList.remove('active');
+                            utils.showAlert('Erro: Resposta do servidor sem URL da imagem', 'error');
+                        }
+                    } else {
+                        console.error('Upload failed with status:', xhr.status);
+                        console.error('Response:', xhr.responseText);
+                        progress.classList.remove('active');
+                        utils.showAlert('Erro no upload (Status ' + xhr.status + '): ' + xhr.responseText, 'error');
+                    }
+                });
+
+                xhr.addEventListener('error', function() {
+                    console.error('XHR Error event');
+                    progress.classList.remove('active');
+                    utils.showAlert('Erro ao enviar imagem', 'error');
+                });
+
+                xhr.addEventListener('abort', function() {
+                    console.error('XHR Abort event');
+                    progress.classList.remove('active');
+                    utils.showAlert('Upload cancelado', 'error');
+                });
+
+                const token = localStorage.getItem('token');
+
+                // Usar URL absoluta baseada na URL atual
+                const baseUrl = window.location.origin + window.location.pathname.replace(/\/admin\/.*$/, '');
+                const uploadUrl = baseUrl + '/backend/api/upload/imagem.php';
+
+                console.log('Window location:', window.location.href);
+                console.log('Base URL:', baseUrl);
+                console.log('Upload URL:', uploadUrl);
+                console.log('Token presente:', !!token);
+
+                xhr.open('POST', uploadUrl);
+                xhr.setRequestHeader('Authorization', 'Bearer ' + token);
+                xhr.send(formData);
+
+            } catch (error) {
+                console.error('Exception during upload:', error);
+                progress.classList.remove('active');
+                utils.showAlert('Erro ao enviar imagem: ' + error.message, 'error');
+            }
+        }
+
+        // Drag and Drop
+        const uploadArea = document.getElementById('uploadArea');
+
+        uploadArea.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            uploadArea.classList.add('dragging');
+        });
+
+        uploadArea.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            uploadArea.classList.remove('dragging');
+        });
+
+        uploadArea.addEventListener('drop', function(e) {
+            e.preventDefault();
+            uploadArea.classList.remove('dragging');
+
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                const file = files[0];
+                document.getElementById('fileInput').files = files;
+
+                // Trigger preview
+                const event = { target: { files: [file] } };
+                previewImagem(event);
+            }
+        });
+
+        // Limpar preview ao abrir modal
+        function abrirModalProduto() {
+            produtoEditando = null;
+            document.getElementById('modalTitulo').textContent = 'Novo Produto';
+            document.getElementById('formProduto').reset();
+            document.getElementById('produtoId').value = '';
+            document.getElementById('produtoAtivo').checked = true;
+            document.getElementById('imagePreview').classList.remove('active');
+            document.getElementById('uploadProgress').classList.remove('active');
+            imagemUploadUrl = null;
+
+            // Limpar campos de arquivo virtual
+            document.getElementById('produtoVirtual').checked = false;
+            document.getElementById('arquivoVirtualArea').style.display = 'none';
+            document.getElementById('arquivoAtualInfo').style.display = 'none';
+            document.getElementById('produtoArquivo').value = '';
+            document.getElementById('produtoArquivoTamanho').value = '';
+            document.getElementById('produtoArquivoNomeOriginal').value = '';
+
+            document.getElementById('modalProduto').classList.add('active');
+        }
+
+        // ========== FUNÇÕES PARA PRODUTO VIRTUAL ==========
+
+        function toggleArquivoVirtual() {
+            const checkbox = document.getElementById('produtoVirtual');
+            const arquivoArea = document.getElementById('arquivoVirtualArea');
+
+            if (checkbox.checked) {
+                arquivoArea.style.display = 'block';
+                // Zerar estoque se for virtual
+                document.getElementById('produtoEstoque').value = '0';
+            } else {
+                arquivoArea.style.display = 'none';
+            }
+        }
+
+        async function uploadArquivoVirtual(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            // Validar tamanho do arquivo (máximo 100MB)
+            const maxFileSize = 100 * 1024 * 1024;
+            if (file.size > maxFileSize) {
+                utils.showAlert('Arquivo muito grande. Tamanho máximo: 100MB', 'error');
+                return;
+            }
+
+            // Verificar se tem produto ID (precisa salvar produto antes de fazer upload)
+            const produtoId = document.getElementById('produtoId').value;
+            if (!produtoId) {
+                utils.showAlert('Primeiro salve o produto como virtual, depois faça o upload do arquivo', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('arquivo', file);
+            formData.append('produto_id', produtoId);
+
+            const progress = document.getElementById('uploadArquivoProgress');
+            const progressFill = document.getElementById('progressArquivoFill');
+            const progressText = document.getElementById('progressArquivoText');
+
+            progress.classList.add('active');
+
+            try {
+                const xhr = new XMLHttpRequest();
+
+                // Atualizar progresso
+                xhr.upload.addEventListener('progress', function(e) {
+                    if (e.lengthComputable) {
+                        const percentComplete = Math.round((e.loaded / e.total) * 100);
+                        progressFill.style.width = percentComplete + '%';
+                        progressText.textContent = percentComplete + '%';
+                    }
+                });
+
+                // Quando completar
+                xhr.addEventListener('load', function() {
+                    if (xhr.status === 200 || xhr.status === 201) {
+                        const response = JSON.parse(xhr.responseText);
+
+                        if (response.success && response.data) {
+                            // Atualizar campos hidden
+                            document.getElementById('produtoArquivo').value = response.data.arquivo;
+                            document.getElementById('produtoArquivoTamanho').value = response.data.tamanho;
+                            document.getElementById('produtoArquivoNomeOriginal').value = response.data.nome_original;
+
+                            // Mostrar informações do arquivo
+                            mostrarInfoArquivo(response.data.nome_original, response.data.tamanho);
+
+                            setTimeout(() => {
+                                progress.classList.remove('active');
+                                progressFill.style.width = '0%';
+                                progressText.textContent = '0%';
+                            }, 1000);
+
+                            utils.showAlert('Arquivo enviado com sucesso!', 'success');
+                        } else {
+                            progress.classList.remove('active');
+                            utils.showAlert('Erro: Resposta do servidor inválida', 'error');
+                        }
+                    } else {
+                        progress.classList.remove('active');
+                        const errorMsg = xhr.responseText ? JSON.parse(xhr.responseText).message : 'Erro desconhecido';
+                        utils.showAlert('Erro no upload: ' + errorMsg, 'error');
+                    }
+                });
+
+                xhr.addEventListener('error', function() {
+                    progress.classList.remove('active');
+                    utils.showAlert('Erro ao enviar arquivo', 'error');
+                });
+
+                const token = localStorage.getItem('token');
+                const baseUrl = window.location.origin + window.location.pathname.replace(/\/admin\/.*$/, '');
+                const uploadUrl = baseUrl + '/backend/api/produtos/upload-arquivo.php';
+
+                xhr.open('POST', uploadUrl);
+                xhr.setRequestHeader('Authorization', 'Bearer ' + token);
+                xhr.send(formData);
+
+            } catch (error) {
+                progress.classList.remove('active');
+                utils.showAlert('Erro ao enviar arquivo: ' + error.message, 'error');
+            }
+        }
+
+        function mostrarInfoArquivo(nomeOriginal, tamanho) {
+            const infoArea = document.getElementById('arquivoAtualInfo');
+            const nomeElement = document.getElementById('arquivoAtualNome');
+            const tamanhoElement = document.getElementById('arquivoAtualTamanho');
+
+            nomeElement.textContent = nomeOriginal;
+            tamanhoElement.textContent = formatFileSize(tamanho);
+
+            infoArea.style.display = 'block';
+        }
+
+        function removerArquivo() {
+            if (!confirm('Tem certeza que deseja remover o arquivo? Esta ação não pode ser desfeita.')) {
+                return;
+            }
+
+            // Limpar campos
+            document.getElementById('produtoArquivo').value = '';
+            document.getElementById('produtoArquivoTamanho').value = '';
+            document.getElementById('produtoArquivoNomeOriginal').value = '';
+            document.getElementById('arquivoAtualInfo').style.display = 'none';
+
+            utils.showAlert('Arquivo removido. Salve o produto para confirmar.', 'info');
+        }
+
+        function formatFileSize(bytes) {
+            if (!bytes) return '0 bytes';
+
+            if (bytes >= 1073741824) {
+                return (bytes / 1073741824).toFixed(2) + ' GB';
+            } else if (bytes >= 1048576) {
+                return (bytes / 1048576).toFixed(2) + ' MB';
+            } else if (bytes >= 1024) {
+                return (bytes / 1024).toFixed(2) + ' KB';
+            } else {
+                return bytes + ' bytes';
+            }
+        }
+
+        carregarProdutos();
+    </script>
+</body>
+</html>

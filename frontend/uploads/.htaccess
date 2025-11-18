@@ -1,0 +1,24 @@
+# Proteção do diretório de uploads
+
+# Permitir acesso apenas a arquivos de imagem
+<FilesMatch "\.(jpg|jpeg|png|gif|webp)$">
+    Order Allow,Deny
+    Allow from all
+</FilesMatch>
+
+# Bloquear acesso a outros tipos de arquivo
+<FilesMatch "\.(php|php3|php4|php5|phtml|pl|py|jsp|asp|sh|cgi)$">
+    Order Deny,Allow
+    Deny from all
+</FilesMatch>
+
+# Desabilitar execução de scripts
+Options -ExecCGI -Indexes
+RemoveHandler .php .phtml .php3
+RemoveType .php .phtml .php3
+
+# Prevenir hotlinking (opcional)
+# RewriteEngine on
+# RewriteCond %{HTTP_REFERER} !^$
+# RewriteCond %{HTTP_REFERER} !^http(s)?://(www\.)?seudominio.com [NC]
+# RewriteRule \.(jpg|jpeg|png|gif|webp)$ - [NC,F,L]

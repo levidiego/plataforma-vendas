@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#4CAF50">
+    <title>Dashboard Admin - Plataforma de Venda</title>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="stylesheet" href="/css/icons.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header class="header">
+        <div class="container header-content">
+            <a href="/admin/dashboard.html" class="logo">PlataVenda Admin</a>
+            <button onclick="logout()" class="btn btn-secondary" style="padding: 0.5rem 1rem;">Sair</button>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <div class="container">
+            <h1>Dashboard</h1>
+
+            <!-- Cards de Resumo -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; margin: 1.5rem 0;">
+                <div class="card" style="text-align: center;">
+                    <h3 style="color: #666; font-size: 0.9rem; margin-bottom: 0.5rem;">Saldo Total</h3>
+                    <div style="font-size: 2rem; color: var(--success-color); font-weight: bold;" id="saldoTotal">R$ 0,00</div>
+                </div>
+
+                <div class="card" style="text-align: center;">
+                    <h3 style="color: #666; font-size: 0.9rem; margin-bottom: 0.5rem;">Vendas Mês</h3>
+                    <div style="font-size: 2rem; color: var(--primary-color); font-weight: bold;" id="vendasMes">R$ 0,00</div>
+                </div>
+
+                <div class="card" style="text-align: center;">
+                    <h3 style="color: #666; font-size: 0.9rem; margin-bottom: 0.5rem;">Total Clientes</h3>
+                    <div style="font-size: 2rem; color: var(--secondary-color); font-weight: bold;" id="totalClientes">0</div>
+                </div>
+
+                <div class="card" style="text-align: center;">
+                    <h3 style="color: #666; font-size: 0.9rem; margin-bottom: 0.5rem;">Pedidos Pendentes</h3>
+                    <div style="font-size: 2rem; color: var(--warning-color); font-weight: bold;" id="pedidosPendentes">0</div>
+                </div>
+            </div>
+
+            <!-- Gráfico de Projeção de Lucro -->
+            <div class="card">
+                <h2>Projeção de Lucro</h2>
+                <canvas id="graficoLucro" style="max-height: 300px;"></canvas>
+            </div>
+
+            <!-- Navegação Admin -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-top: 2rem;">
+                <a href="/admin/clientes.html" class="card" style="text-decoration: none; text-align: center; padding: 2rem;">
+                    <i class="fa-solid fa-users" style="font-size: 3rem; margin-bottom: 0.5rem; color: var(--primary-color);"></i>
+                    <h3>Clientes</h3>
+                </a>
+
+                <a href="/admin/produtos.html" class="card" style="text-decoration: none; text-align: center; padding: 2rem;">
+                    <i class="fa-solid fa-box" style="font-size: 3rem; margin-bottom: 0.5rem; color: var(--primary-color);"></i>
+                    <h3>Produtos</h3>
+                </a>
+
+                <a href="/admin/servicos.html" class="card" style="text-decoration: none; text-align: center; padding: 2rem;">
+                    <i class="fa-solid fa-wrench" style="font-size: 3rem; margin-bottom: 0.5rem; color: var(--primary-color);"></i>
+                    <h3>Serviços</h3>
+                </a>
+
+                <a href="/admin/pedidos.html" class="card" style="text-decoration: none; text-align: center; padding: 2rem;">
+                    <i class="fa-solid fa-clipboard-list" style="font-size: 3rem; margin-bottom: 0.5rem; color: var(--primary-color);"></i>
+                    <h3>Pedidos</h3>
+                </a>
+
+                <a href="/admin/configuracoes.html" class="card" style="text-decoration: none; text-align: center; padding: 2rem;">
+                    <i class="fa-solid fa-gear" style="font-size: 3rem; margin-bottom: 0.5rem; color: var(--secondary-color);"></i>
+                    <h3>Configurações</h3>
+                </a>
+            </div>
+        </div>
+    </main>
+
+    <script src="/js/app.js"></script>
+    <script src="/js/config.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script>
+        checkAuth();
+
+        const usuario = getUsuario();
+        if (!usuario || usuario.tipo !== 'admin') {
+            window.location.href = '/app/inicio.html';
+        }
+
+        async function carregarDashboard() {
+            try {
+                utils.showLoading();
+
+                const stats = await api.get('/admin/dashboard.php');
+
+                document.getElementById('saldoTotal').textContent = utils.formatCurrency(stats.data.saldo_total || 0);
+                document.getElementById('vendasMes').textContent = utils.formatCurrency(stats.data.vendas_mes || 0);
+                document.getElementById('totalClientes').textContent = stats.data.total_clientes || 0;
+                document.getElementById('pedidosPendentes').textContent = stats.data.pedidos_pendentes || 0;
+
+                // Gráfico de lucro
+                renderGrafico(stats.data.projecao_lucro || []);
+
+                utils.hideLoading();
+            } catch (error) {
+                utils.hideLoading();
+                utils.showAlert('Erro ao carregar dashboard', 'error');
+            }
+        }
+
+        function renderGrafico(dados) {
+            const ctx = document.getElementById('graficoLucro').getContext('2d');
+
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'],
+                    datasets: [{
+                        label: 'Lucro Mensal (R$)',
+                        data: dados.length > 0 ? dados : [1200, 1500, 1800, 2100, 2400, 2700, 3000, 3300, 3600, 3900, 4200, 4500],
+                        borderColor: '#4CAF50',
+                        backgroundColor: 'rgba(76, 175, 80, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return 'R$ ' + value.toLocaleString('pt-BR');
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        carregarDashboard();
+    </script>
+</body>
+</html>
